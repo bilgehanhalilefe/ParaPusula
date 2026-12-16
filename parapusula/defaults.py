@@ -7,7 +7,7 @@ Renkler hem açık hem koyu temada okunabilecek orta tonlardan seçilmiştir.
 from parapusula.app_data import AppData, Settings
 from parapusula.config import SCHEMA_VERSION
 from parapusula.enums import TransactionKind
-from parapusula.models import Category
+from parapusula.models import CategorizationRule, Category
 
 OTHER_EXPENSE_CATEGORY_ID = "diger"
 OTHER_INCOME_CATEGORY_ID = "diger_gelir"
@@ -37,6 +37,55 @@ DEFAULT_INCOME_CATEGORIES: tuple[tuple[str, str, str, str], ...] = (
     (OTHER_INCOME_CATEGORY_ID, "Diğer gelir", "#7CB518", "💰"),
 )
 
+# Ekstre içe aktarırken kullanılabilecek yaygın anahtar kelimeler:
+# (anahtar kelime, kategori, öncelik). Eşleştirme Türkçe normalizasyondan sonra
+# yapıldığı için büyük/küçük harf ve Türkçe karakter farkı önemli değildir.
+SUGGESTED_KEYWORD_RULES: tuple[tuple[str, str, int], ...] = (
+    ("migros", "market", 10),
+    ("a101", "market", 10),
+    ("bim", "market", 5),
+    ("şok market", "market", 10),
+    ("carrefour", "market", 10),
+    ("getir", "market", 5),
+    ("getir yemek", "yemek_kafe", 20),
+    ("yemeksepeti", "yemek_kafe", 10),
+    ("trendyol yemek", "yemek_kafe", 20),
+    ("starbucks", "yemek_kafe", 10),
+    ("kahve dünyası", "yemek_kafe", 10),
+    ("simit sarayı", "yemek_kafe", 10),
+    ("burger", "yemek_kafe", 5),
+    ("kafe", "yemek_kafe", 5),
+    ("cafe", "yemek_kafe", 5),
+    ("yemekhane", "yemek_kafe", 10),
+    ("istanbulkart", "ulasim", 10),
+    ("kentkart", "ulasim", 10),
+    ("iett", "ulasim", 10),
+    ("metro", "ulasim", 5),
+    ("bitaksi", "ulasim", 10),
+    ("taksi", "ulasim", 5),
+    ("turkcell", "faturalar", 10),
+    ("vodafone", "faturalar", 10),
+    ("türk telekom", "faturalar", 10),
+    ("spotify", "abonelikler", 10),
+    ("netflix", "abonelikler", 10),
+    ("youtube", "abonelikler", 10),
+    ("d&r", "egitim", 10),
+    ("kırtasiye", "egitim", 10),
+    ("eczane", "saglik", 10),
+    ("lc waikiki", "giyim", 10),
+    ("defacto", "giyim", 10),
+    ("sinema", "eglence", 10),
+    ("steam", "eglence", 10),
+    ("teknosa", "teknoloji", 10),
+    ("mediamarkt", "teknoloji", 10),
+    ("gratis", "kisisel_bakim", 10),
+    ("watsons", "kisisel_bakim", 10),
+    ("kyk", "burs_kyk", 20),
+    ("burs", "burs_kyk", 10),
+    ("maaş", "maas", 10),
+    ("harçlık", "harclik", 10),
+)
+
 
 def other_category_id(kind: TransactionKind) -> str:
     """Türe göre "Diğer" kategorisinin kimliğini verir."""
@@ -64,6 +113,14 @@ def default_categories() -> list[Category]:
                 )
             )
     return categories
+
+
+def suggested_categorization_rules() -> list[CategorizationRule]:
+    """Önerilen anahtar kelime kurallarının yeni bir listesini verir."""
+    return [
+        CategorizationRule(keyword=keyword, category_id=category_id, priority=priority)
+        for keyword, category_id, priority in SUGGESTED_KEYWORD_RULES
+    ]
 
 
 def default_app_data() -> AppData:

@@ -34,21 +34,28 @@ def detect_encoding(raw: bytes) -> str:
     return "iso-8859-9"
 
 
+def _is_consistent(lines: list[str], delimiter: str) -> bool:
+    """Başlık birden çok sütuna bölünüyor ve satırların çoğu aynı sayıda sütun içeriyor mu."""
+    counts = [len(next(csv.reader([line], delimiter=delimiter))) for line in lines]
+    header = counts[0]
+    return header > 1 and sum(1 for count in counts if count == header) * 2 >= len(counts)
+
+
 def detect_delimiter(text: str) -> str:
     """İlk satırlara bakarak ";" ya da "," ayırıcısını seçer.
 
-    Tırnak içindeki karakterler sayılmaz. ";" satırların çoğunda varsa ";"
-    seçilir (Türkçe tutarlardaki virgüller yanıltmasın diye ";" önceliklidir).
+    Bir ayırıcı, başlığı birden çok sütuna bölüyorsa ve satırların çoğu
+    başlıkla aynı sayıda sütun içeriyorsa "tutarlı" sayılır. Tırnak içindeki
+    karakterler csv modülü tarafından doğru yorumlanır. İkisi de tutarlıysa
+    ";" seçilir (Türkçe tutarlardaki virgüller yanıltmasın diye).
     """
     lines = [line for line in text.splitlines() if line.strip()][:10]
     if not lines:
         raise DataImportError("Dosya boş.")
-    semicolon_lines = 0
-    for line in lines:
-        fields = next(csv.reader([line], delimiter=";"))
-        if len(fields) > 1:
-            semicolon_lines += 1
-    return ";" if semicolon_lines * 2 >= len(lines) else ","
+    for delimiter in SUPPORTED_DELIMITERS:
+        if _is_consistent(lines, delimiter):
+            return delimiter
+    return ";"
 
 
 def decode_bytes(raw: bytes) -> tuple[str, str]:
