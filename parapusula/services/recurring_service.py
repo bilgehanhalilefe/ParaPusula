@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
+import pandas as pd
+
 from parapusula.enums import Frequency, PaymentMethod, TransactionKind, TransactionSource
 from parapusula.exceptions import NotFoundError, ValidationError
 from parapusula.models import RecurringRule, Transaction
@@ -218,19 +220,30 @@ class RecurringService:
 
     def fixed_cost_load(self, today: date | None = None) -> FixedCostLoad:
         """Aktif düzenli giderlerin aylık karşılığı ve ortalama gelire oranı."""
-        today = today or self._clock()
-        monthly = sum(
-            (
-                monthly_equivalent(rule)
-                for rule in self._repo.get_data().recurring_rules
-                if rule.active
-                and rule.kind is TransactionKind.EXPENSE
-                and (rule.end_date is None or rule.end_date >= today)
-            ),
-            start=Decimal(0),
+        data = self._repo.get_data()
+        return compute_fixed_cost_load(
+            data.recurring_rules, transactions_to_frame(data.transactions), today or self._clock()
         )
-        frame = transactions_to_frame(self._repo.get_data().transactions)
-        return FixedCostLoad(
-            monthly_total=round_to_kurus(monthly),
-            average_income=average_monthly_income(frame, month_key(today)),
-        )
+
+
+def compute_fixed_cost_load(
+    rules: list[RecurringRule], frame: pd.DataFrame, today: date
+) -> FixedCostLoad:
+    """Aktif ve bitmemiş düzenli giderlerin aylık karşılığını ve ortalama gelire oranını hesaplar.
+
+    Aylık karşılık: aylık kural = tutar; haftalık = tutar × 52 / 12; yıllık = tutar / 12.
+    """
+    monthly = sum(
+        (
+            monthly_equivalent(rule)
+            for rule in rules
+            if rule.active
+            and rule.kind is TransactionKind.EXPENSE
+            and (rule.end_date is None or rule.end_date >= today)
+        ),
+        start=Decimal(0),
+    )
+    return FixedCostLoad(
+        monthly_total=round_to_kurus(monthly),
+        average_income=average_monthly_income(frame, month_key(today)),
+    )

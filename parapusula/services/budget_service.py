@@ -77,6 +77,43 @@ class BudgetAlert:
     message: str
 
 
+def level_for_ratio(ratio: Decimal, warning_ratio: Decimal) -> BudgetLevel:
+    """Kullanım oranının düzeyi: eşik altı OK, eşik ile %100 arası WARNING, üstü OVER."""
+    if ratio > 1:
+        return BudgetLevel.OVER
+    if ratio >= warning_ratio:
+        return BudgetLevel.WARNING
+    return BudgetLevel.OK
+
+
+def resolve_budget(budgets: dict[str, dict[str, int]], month: str) -> EffectiveBudget:
+    """Ay için geçerli limitleri bulur; ay tanımlı değilse önceki en son aydan devralır."""
+    parse_month_key(month)
+    candidates = [key for key in budgets if key <= month]
+    if not candidates:
+        return EffectiveBudget(month=month, source_month=None, limits={})
+    source = max(candidates)
+    return EffectiveBudget(month=month, source_month=source, limits=dict(budgets[source]))
+
+
+def compute_statuses(
+    limits: dict[str, int], spent: dict[str, int], warning_ratio: Decimal
+) -> list[BudgetStatus]:
+    """Limiti olan kategorilerin durumunu kullanım oranına göre azalan sırada verir."""
+    result = [
+        BudgetStatus(
+            category_id=category_id,
+            limit=limit,
+            spent=spent.get(category_id, 0),
+            level=level_for_ratio(
+                Decimal(spent.get(category_id, 0)) / Decimal(limit), warning_ratio
+            ),
+        )
+        for category_id, limit in limits.items()
+    ]
+    return sorted(result, key=lambda status: status.ratio, reverse=True)
+
+
 class BudgetService:
     """Bütçelerle ilgili iş kuralları.
 
@@ -104,24 +141,14 @@ class BudgetService:
 
     def level_for(self, ratio: Decimal) -> BudgetLevel:
         """Kullanım oranının düzeyini verir: eşik altı OK, eşik-%100 WARNING, üstü OVER."""
-        if ratio > 1:
-            return BudgetLevel.OVER
-        if ratio >= self.warning_ratio:
-            return BudgetLevel.WARNING
-        return BudgetLevel.OK
+        return level_for_ratio(ratio, self.warning_ratio)
 
     # ------------------------------------------------------------------
     # Limitler
     # ------------------------------------------------------------------
     def effective_budget(self, month: str) -> EffectiveBudget:
         """Ay için geçerli limitleri verir (tanımlı değilse önceki en son aydan devralır)."""
-        parse_month_key(month)
-        budgets = self._repo.get_data().budgets
-        candidates = [key for key in budgets if key <= month]
-        if not candidates:
-            return EffectiveBudget(month=month, source_month=None, limits={})
-        source = max(candidates)
-        return EffectiveBudget(month=month, source_month=source, limits=dict(budgets[source]))
+        return resolve_budget(self._repo.get_data().budgets, month)
 
     def set_limits(self, month: str, limits: dict[str, int | None]) -> None:
         """Ayın bütün limitlerini verilenlerle değiştirir; boş ya da 0 limitler atlanır.
@@ -165,19 +192,10 @@ class BudgetService:
     # ------------------------------------------------------------------
     def statuses(self, month: str) -> list[BudgetStatus]:
         """Limiti olan kategorilerin bu ayki durumunu kullanım oranına göre azalan sırada verir."""
-        limits = self.effective_budget(month).limits
         frame = transactions_to_frame(self._repo.get_data().transactions)
-        spent = category_totals(frame, month)
-        result = [
-            BudgetStatus(
-                category_id=category_id,
-                limit=limit,
-                spent=spent.get(category_id, 0),
-                level=self.level_for(Decimal(spent.get(category_id, 0)) / Decimal(limit)),
-            )
-            for category_id, limit in limits.items()
-        ]
-        return sorted(result, key=lambda status: status.ratio, reverse=True)
+        return compute_statuses(
+            self.effective_budget(month).limits, category_totals(frame, month), self.warning_ratio
+        )
 
     def expense_alert(self, category_id: str, month: str, added_amount: int) -> BudgetAlert | None:
         """Az önce eklenen gider kategoriyi eşiğin ya da limitin üstüne çıkardıysa uyarı verir.
