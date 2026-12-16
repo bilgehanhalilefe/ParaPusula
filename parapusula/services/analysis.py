@@ -204,7 +204,7 @@ def weekday_averages(frame: pd.DataFrame, start: date, end: date) -> list[Weekda
     ayda pazartesi günleri toplam 400 ₺ harcandıysa ortalama 100 ₺'dir.
     """
     selected = _variable_expenses(frame, start, end)
-    sums = selected.groupby(selected["date"].dt.weekday)["amount"].sum()
+    sums = selected.groupby(selected["date"].dt.day_of_week)["amount"].sum()
     counts = count_weekdays(start, end)
     return [
         WeekdayStat(weekday=day, total=int(sums.get(day, 0)), day_count=counts[day])
