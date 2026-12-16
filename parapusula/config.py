@@ -1,0 +1,90 @@
+"""Uygulama genelindeki sabitler, dosya yolları ve eşik değerleri.
+
+Bütün eşikler burada tek yerde durur; böylece bir eşiği değiştirmek için
+kodun içinde arama yapmak gerekmez. Para eşikleri sabit TL değil, göreli
+(gelirin ya da giderin yüzdesi) olarak tanımlanır ki enflasyonla eskimesin.
+"""
+
+from decimal import Decimal
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Dosya yolları
+# ---------------------------------------------------------------------------
+PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
+DATA_DIR: Path = PROJECT_ROOT / "data"
+DATA_FILE: Path = DATA_DIR / "parapusula.json"
+CPI_FILE: Path = DATA_DIR / "tufe.json"
+BACKUP_DIR: Path = DATA_DIR / "backups"
+LOG_DIR: Path = PROJECT_ROOT / "logs"
+LOG_FILE_NAME: str = "app.log"
+SAMPLE_DATA_DIR: Path = PROJECT_ROOT / "sample_data"
+SAMPLE_CPI_FILE: Path = SAMPLE_DATA_DIR / "tufe_ornek.json"
+
+# ---------------------------------------------------------------------------
+# Veri ve doğrulama
+# ---------------------------------------------------------------------------
+SCHEMA_VERSION: int = 1
+CURRENCY: str = "TRY"
+MAX_AMOUNT_KURUS: int = 1_000_000_000  # 10.000.000,00 ₺: tek işlem için makul üst sınır
+MAX_DESCRIPTION_LENGTH: int = 200
+MAX_NAME_LENGTH: int = 60
+MAX_KEYWORD_LENGTH: int = 60
+BACKUP_KEEP_COUNT: int = 10
+LOG_MAX_BYTES: int = 1_000_000
+LOG_BACKUP_COUNT: int = 3
+
+# ---------------------------------------------------------------------------
+# Bütçe
+# ---------------------------------------------------------------------------
+DEFAULT_BUDGET_WARNING_RATIO: Decimal = Decimal("0.8")
+MIN_WARNING_RATIO: Decimal = Decimal("0.5")
+MAX_WARNING_RATIO: Decimal = Decimal("0.99")
+AVERAGE_INCOME_MONTHS: int = 3  # "ortalama gelir" hesabında kullanılan ay sayısı
+
+# ---------------------------------------------------------------------------
+# Ay sonu ve gelecek ay tahmini
+# ---------------------------------------------------------------------------
+FORECAST_MIN_ELAPSED_DAYS: int = 5
+FORECAST_FALLBACK_MONTHS: int = 3
+NEXT_MONTH_WEIGHTS: tuple[Decimal, ...] = (Decimal("0.5"), Decimal("0.3"), Decimal("0.2"))
+NEXT_MONTH_MIN_MONTHS: int = 2
+
+# ---------------------------------------------------------------------------
+# Olağandışı harcama tespiti
+# ---------------------------------------------------------------------------
+ANOMALY_LOOKBACK_MONTHS: int = 6
+ANOMALY_MIN_SAMPLES: int = 8
+ROBUST_Z_CONSTANT: Decimal = Decimal("0.6745")
+ROBUST_Z_THRESHOLD: Decimal = Decimal("3.5")
+IQR_MULTIPLIER: Decimal = Decimal("1.5")
+MONTHLY_ANOMALY_MIN_MONTHS: int = 4
+MONTHLY_ANOMALY_LOOKBACK_MONTHS: int = 6
+MONTHLY_ANOMALY_STD_MULTIPLIER: Decimal = Decimal("2")
+
+# ---------------------------------------------------------------------------
+# Öneri motoru eşikleri (hepsi göreli)
+# ---------------------------------------------------------------------------
+INSIGHT_CATEGORY_CHANGE_RATIO: Decimal = Decimal("0.25")  # %25 artış/azalış
+INSIGHT_CATEGORY_MIN_SHARE: Decimal = Decimal("0.03")  # aylık toplam giderin %3'ü
+INSIGHT_SAVINGS_RATE_CHANGE: Decimal = Decimal("0.05")  # 5 yüzde puan
+INSIGHT_WEEKEND_RATIO: Decimal = Decimal("1.5")
+INSIGHT_SMALL_EXPENSE_INCOME_RATIO: Decimal = Decimal("0.01")  # aylık gelirin %1'i
+INSIGHT_SMALL_EXPENSE_MIN_COUNT: int = 10
+INSIGHT_SMALL_EXPENSE_MIN_SHARE: Decimal = Decimal("0.30")
+INSIGHT_FIXED_COST_RATIO: Decimal = Decimal("0.30")
+INSIGHT_OTHER_CATEGORY_SHARE: Decimal = Decimal("0.15")
+INSIGHT_MAX_ANOMALIES: int = 3
+INSIGHT_REAL_CHANGE_MIN: Decimal = Decimal("0.05")
+DASHBOARD_TOP_INSIGHTS: int = 3
+
+# ---------------------------------------------------------------------------
+# Arayüz
+# ---------------------------------------------------------------------------
+UPCOMING_DAYS: int = 7
+RECENT_TRANSACTION_COUNT: int = 10
+DEFAULT_ANALYSIS_MONTHS: int = 6
+SAMPLE_CPI_WARNING: str = (
+    "Örnek TÜFE verisi kullanılıyor. Gerçek analiz için TÜİK'in aylık endeks "
+    "değerlerini Ayarlar sayfasından girin."
+)
