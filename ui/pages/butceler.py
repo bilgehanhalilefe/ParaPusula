@@ -1,0 +1,128 @@
+"""Bütçeler: kategori bazlı aylık limitler ve gerçekleşen harcamayla karşılaştırma."""
+
+import pandas as pd
+import streamlit as st
+
+from parapusula.enums import TransactionKind
+from parapusula.exceptions import ValidationError
+from parapusula.services.analysis import category_totals
+from parapusula.services.container import ServiceContainer
+from parapusula.utils.dates import format_month, month_key
+from parapusula.utils.money import amount_input_text, format_amount, format_percent, parse_amount
+from ui import charts
+from ui.components import available_months, budget_bars, month_select, page_header
+from ui.state import flash, get_services, show_flash, ui_errors
+
+LIMIT_COLUMN = "Aylık limit (₺)"
+
+
+def _parse_limits(edited: pd.DataFrame, ids: list[str]) -> dict[str, int | None]:
+    limits: dict[str, int | None] = {}
+    errors: list[str] = []
+    for category_id, (_, row) in zip(ids, edited.iterrows(), strict=True):
+        text = str(row[LIMIT_COLUMN] or "").strip()
+        if not text:
+            limits[category_id] = None
+            continue
+        try:
+            limits[category_id] = parse_amount(text)
+        except ValidationError as exc:
+            errors.append(f"{row['Kategori']}: {exc.user_message}")
+    if errors:
+        raise ValidationError("Bazı limitler okunamadı. " + " ".join(errors))
+    return limits
+
+
+def limit_editor(services: ServiceContainer, month: str) -> None:
+    """Ayın limitlerini düzenleme tablosu."""
+    effective = services.budgets.effective_budget(month)
+    if effective.is_inherited and effective.source_month:
+        st.info(
+            f"Bu ay için ayrı bir bütçe kaydedilmedi; {format_month(effective.source_month)} "
+            "bütçesi geçerli. Kaydettiğinde bu aya özel bütçe oluşur."
+        )
+    categories = services.categories.list_categories(TransactionKind.EXPENSE)
+    ids = [category.id for category in categories]
+    table = pd.DataFrame(
+        {
+            "Kategori": [category.label for category in categories],
+            LIMIT_COLUMN: [
+                amount_input_text(effective.limits[c.id]) if c.id in effective.limits else ""
+                for c in categories
+            ],
+        }
+    )
+    with st.form(f"budget_form_{month}", border=False):
+        edited = st.data_editor(
+            table,
+            hide_index=True,
+            disabled=["Kategori"],
+            column_config={
+                LIMIT_COLUMN: st.column_config.TextColumn(
+                    help="Örn. 1.500 ya da 1500,50. Boş bırakılan kategorinin limiti olmaz."
+                )
+            },
+            key=f"budget_editor_{month}",
+        )
+        submitted = st.form_submit_button("Bütçeyi kaydet", type="primary")
+    if submitted:
+        with ui_errors():
+            services.budgets.set_limits(month, _parse_limits(edited, ids))
+            flash(f"{format_month(month)} bütçesi kaydedildi.")
+            st.rerun()
+    if st.button("📋 Geçen ayın bütçesini kopyala", key=f"copy_budget_{month}"):
+        with ui_errors():
+            copied = services.budgets.copy_previous_month(month)
+            flash(f"{len(copied)} kategorinin limiti geçen aydan kopyalandı.")
+            st.rerun()
+
+
+def comparison(services: ServiceContainer, month: str) -> None:
+    """Limit ve gerçekleşen harcama karşılaştırması."""
+    categories = services.categories.category_map()
+    statuses = services.budgets.statuses(month)
+    total = services.budgets.total_budget(month)
+    spent_total = sum(category_totals(services.frame(), month).values())
+    first, second, third = st.columns(3)
+    first.metric("Toplam bütçe", format_amount(total))
+    second.metric("Bu ay toplam gider", format_amount(spent_total))
+    ratio = services.budgets.budget_to_income_ratio(month)
+    third.metric(
+        "Bütçe / ortalama gelir",
+        format_percent(ratio) if ratio is not None else "gelir yok",
+        help="Toplam bütçenin son aylardaki ortalama gelire oranı. %100'ün üstü, "
+        "bütçenin gelirden büyük olduğunu gösterir.",
+    )
+    if ratio is not None and ratio > 1:
+        st.warning(
+            "Toplam bütçen ortalama gelirinden büyük; limitleri gözden geçirmek isteyebilirsin."
+        )
+    if not statuses:
+        st.info("Bu ay için tanımlı limit yok.")
+        return
+    st.plotly_chart(charts.budget_chart(statuses, categories), key="budget_chart")
+    budget_bars(statuses, categories)
+    st.caption(
+        f"🟢 eşiğin altında · 🟡 limitin %{int(services.budgets.warning_ratio * 100)}'i ile "
+        "%100'ü arası · 🔴 limit aşıldı. Eşiği Ayarlar sayfasından değiştirebilirsin."
+    )
+
+
+def render() -> None:
+    """Sayfayı çizer."""
+    services = get_services()
+    page_header("🎯 Bütçeler", "Ay sonunu getirebilecek miyim? Her kategoriye bir limit koy.")
+    show_flash()
+    current = month_key(services.today())
+    month = month_select("Ay", available_months(services), "budget_month", current)
+    left, right = st.columns([2, 3], gap="large")
+    with left:
+        st.subheader("Limitler")
+        limit_editor(services, month)
+    with right:
+        st.subheader("Limit ve gerçekleşen")
+        comparison(services, month)
+
+
+with ui_errors():
+    render()

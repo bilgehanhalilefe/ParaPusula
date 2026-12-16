@@ -1,0 +1,10 @@
+[client]
+# Kullanıcıya asla ham traceback gösterilmez; hatalar logs/app.log dosyasına yazılır.
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[runner]
+magicEnabled = false

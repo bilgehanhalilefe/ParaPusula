@@ -19,6 +19,7 @@ known-first-party = ["parapusula", "ui"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "--cov=parapusula --cov-report=term-missing --cov-fail-under=85"
 
 [tool.coverage.run]

@@ -5,6 +5,7 @@ kodun içinde arama yapmak gerekmez. Para eşikleri sabit TL değil, göreli
 (gelirin ya da giderin yüzdesi) olarak tanımlanır ki enflasyonla eskimesin.
 """
 
+import os
 from decimal import Decimal
 from pathlib import Path
 
@@ -12,11 +13,12 @@ from pathlib import Path
 # Dosya yolları
 # ---------------------------------------------------------------------------
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
-DATA_DIR: Path = PROJECT_ROOT / "data"
+# PARAPUSULA_DATA_DIR ortam değişkeni verilirse veri oraya yazılır (testler ve deneme için).
+DATA_DIR: Path = Path(os.environ.get("PARAPUSULA_DATA_DIR") or PROJECT_ROOT / "data")
 DATA_FILE: Path = DATA_DIR / "parapusula.json"
 CPI_FILE: Path = DATA_DIR / "tufe.json"
 BACKUP_DIR: Path = DATA_DIR / "backups"
-LOG_DIR: Path = PROJECT_ROOT / "logs"
+LOG_DIR: Path = Path(os.environ.get("PARAPUSULA_LOG_DIR") or PROJECT_ROOT / "logs")
 LOG_FILE_NAME: str = "app.log"
 SAMPLE_DATA_DIR: Path = PROJECT_ROOT / "sample_data"
 SAMPLE_CPI_FILE: Path = SAMPLE_DATA_DIR / "tufe_ornek.json"

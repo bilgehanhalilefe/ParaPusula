@@ -1,0 +1,87 @@
+"""Oturum durumu: servislerin kurulması, bildirim mesajları ve hata yakalama.
+
+Repository ve servisler her tarayıcı oturumu için bir kez kurulur ve
+``st.session_state`` içinde tutulur. Streamlit her etkileşimde sayfa betiğini
+baştan çalıştırır; servisleri her seferinde yeniden kurmak hem yavaş olur hem
+de dosyayı gereksiz yere tekrar okur.
+"""
+
+import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import streamlit as st
+
+from parapusula.config import DATA_FILE
+from parapusula.exceptions import ParaPusulaError
+from parapusula.services.container import ServiceContainer, build_services
+from parapusula.storage.json_repository import JsonRepository
+
+logger = logging.getLogger("parapusula.ui")
+
+_SERVICES_KEY = "services"
+_FLASH_KEY = "flash_messages"
+_FLASH_KINDS = ("success", "info", "warning", "error")
+
+
+def get_services() -> ServiceContainer:
+    """Oturumun servislerini verir; ilk çağrıda kurar ve vadesi gelen düzenli işlemleri üretir."""
+    if _SERVICES_KEY not in st.session_state:
+        repo = JsonRepository(data_file=DATA_FILE)
+        services = build_services(repo)
+        repo.get_data()
+        try:
+            created = services.recurring.generate_due()
+        except ParaPusulaError as exc:
+            repo.warnings.append(f"Düzenli işlemler oluşturulamadı: {exc.user_message}")
+        else:
+            if created:
+                flash(f"Vadesi gelen {len(created)} düzenli işlem otomatik oluşturuldu.", "info")
+        st.session_state[_SERVICES_KEY] = services
+    return st.session_state[_SERVICES_KEY]
+
+
+def reset_services() -> None:
+    """Veri toptan değiştiğinde (demo, geri yükleme, sıfırlama) servisleri yeniden kurar.
+
+    Aynı repository korunur; yalnızca servislerin önbellekleri (ör. TÜFE)
+    temizlenmiş olur.
+    """
+    current: ServiceContainer | None = st.session_state.get(_SERVICES_KEY)
+    if current is None:
+        return
+    st.session_state[_SERVICES_KEY] = build_services(current.repo, current.clock)
+
+
+def flash(message: str, kind: str = "success") -> None:
+    """Sayfa yeniden çizildikten sonra gösterilecek bir mesaj ekler."""
+    if kind not in _FLASH_KINDS:
+        kind = "info"
+    st.session_state.setdefault(_FLASH_KEY, []).append((kind, message))
+
+
+def show_flash() -> None:
+    """Bekleyen mesajları gösterir ve listeyi temizler."""
+    for kind, message in st.session_state.pop(_FLASH_KEY, []):
+        getattr(st, kind)(message)
+
+
+@contextmanager
+def ui_errors() -> Iterator[None]:
+    """Hataları yakalayıp kullanıcıya Türkçe ve anlaşılır biçimde gösterir.
+
+    Beklenen hatalar (``ParaPusulaError``) mesajlarıyla gösterilir. Beklenmeyen
+    hatalar günlüğe tam ayrıntısıyla yazılır; kullanıcıya asla ham traceback
+    gösterilmez. ``st.rerun`` ve ``st.stop`` ``BaseException`` türündedir ve
+    burada yakalanmaz.
+    """
+    try:
+        yield
+    except ParaPusulaError as exc:
+        st.error(exc.user_message)
+    except Exception:
+        logger.exception("Arayüzde beklenmeyen hata")
+        st.error(
+            "Beklenmeyen bir hata oluştu. Verilerin güvende; ayrıntılar logs/app.log "
+            "dosyasına yazıldı. Sayfayı yenileyip tekrar deneyebilirsin."
+        )
