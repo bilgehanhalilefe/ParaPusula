@@ -6,6 +6,9 @@
     kategorideki harcamalarıdır; en az 8 geçmiş işlem yoksa değerlendirme
     yapılmaz. MAD = 0 ise (geçmişin yarısından fazlası aynı tutar) IQR
     yöntemine geçilir: x > Q3 + 1,5 × IQR ise olağandışı.
+    Ayrıca pratik anlamlılık şartı aranır: x ≥ 1,5 × medyan. Küçük
+    örneklemde (8-10 işlem) MAD tesadüfen küçük çıkabilir ve robust z-skoru
+    289 ₺ yerine 384 ₺ gibi önemsiz bir farkı da "anlamlı" bulabilir.
 
 Kategori-ay düzeyi:
     Bir kategorinin aylık toplamı, en az 4 aylık geçmişin ortalamasından
@@ -26,6 +29,7 @@ import pandas as pd
 
 from parapusula.config import (
     ANOMALY_LOOKBACK_MONTHS,
+    ANOMALY_MIN_RATIO_TO_MEDIAN,
     ANOMALY_MIN_SAMPLES,
     IQR_MULTIPLIER,
     MONTHLY_ANOMALY_LOOKBACK_MONTHS,
@@ -81,21 +85,31 @@ class MonthlyAnomaly:
 
 
 def check_outlier(value: int, history: list[int]) -> OutlierCheck | None:
-    """Değeri geçmişe göre değerlendirir; geçmiş yetersizse ``None`` döner."""
+    """Değeri geçmişe göre değerlendirir; geçmiş yetersizse ``None`` döner.
+
+    Olağandışı sayılması için hem istatistiksel şart (robust z > 3,5 ya da
+    IQR üst sınırı) hem de pratik anlamlılık şartı (değer ≥ 1,5 × medyan)
+    sağlanmalıdır.
+    """
     if len(history) < ANOMALY_MIN_SAMPLES:
         return None
     values = [Decimal(item) for item in history]
     median = statistics.median(values)
     mad = statistics.median([abs(item - median) for item in values])
     x = Decimal(value)
+    meaningful = x >= ANOMALY_MIN_RATIO_TO_MEDIAN * median
     if mad > 0:
         score = ROBUST_Z_CONSTANT * (x - median) / mad
         return OutlierCheck(
-            score > ROBUST_Z_THRESHOLD, METHOD_ROBUST_Z, score, ROBUST_Z_THRESHOLD, median
+            score > ROBUST_Z_THRESHOLD and meaningful,
+            METHOD_ROBUST_Z,
+            score,
+            ROBUST_Z_THRESHOLD,
+            median,
         )
     q1, _, q3 = statistics.quantiles(values, n=4, method="inclusive")
     threshold = q3 + IQR_MULTIPLIER * (q3 - q1)
-    return OutlierCheck(x > threshold, METHOD_IQR, None, threshold, median)
+    return OutlierCheck(x > threshold and meaningful, METHOD_IQR, None, threshold, median)
 
 
 def _variable_expenses(frame: pd.DataFrame) -> pd.DataFrame:

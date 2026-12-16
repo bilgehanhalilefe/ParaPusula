@@ -105,10 +105,7 @@ def build_context(data: AppData, cpi: CpiData, month: str, today: date) -> Insig
     previous = previous_month(month)
     period_end = min(month_end(month), today)
 
-    previous_frame = in_month(frame, previous)
-    if comparison_day is not None:
-        previous_frame = previous_frame[previous_frame["date"].dt.day <= comparison_day]
-    previous_summary = monthly_summary(previous_frame, previous)
+    previous_summary = monthly_summary(frame, previous, until_day=comparison_day)
 
     spent = category_totals(frame, month)
     limits = resolve_budget(data.budgets, month).limits

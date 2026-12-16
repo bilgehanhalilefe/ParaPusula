@@ -57,6 +57,10 @@ NEXT_MONTH_MIN_MONTHS: int = 2
 # ---------------------------------------------------------------------------
 ANOMALY_LOOKBACK_MONTHS: int = 6
 ANOMALY_MIN_SAMPLES: int = 8
+# Pratik anlamlılık: olağandışı sayılması için tutar, kategori medyanının en az
+# bu katı olmalı. Küçük örneklemde MAD küçük çıkabildiği için robust z-skoru tek
+# başına 289 ₺ yerine 384 ₺ gibi önemsiz farkları da işaretleyebiliyor.
+ANOMALY_MIN_RATIO_TO_MEDIAN: Decimal = Decimal("1.5")
 ROBUST_Z_CONSTANT: Decimal = Decimal("0.6745")
 ROBUST_Z_THRESHOLD: Decimal = Decimal("3.5")
 IQR_MULTIPLIER: Decimal = Decimal("1.5")

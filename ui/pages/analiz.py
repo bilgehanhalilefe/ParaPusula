@@ -28,7 +28,6 @@ from parapusula.utils.dates import (
     month_key,
     month_range,
     month_start,
-    parse_month_key,
 )
 from parapusula.utils.money import format_amount, format_percent
 from ui import charts
@@ -94,8 +93,8 @@ def habits_section(services: ServiceContainer, months: list[str]) -> None:
     """Haftanın günleri, ısı haritası ve en büyük harcamalar."""
     frame = services.frame()
     categories = services.categories.category_map()
-    start = month_start(parse_month_key(months[0]))
-    end = min(month_end(parse_month_key(months[-1])), services.today())
+    start = month_start(months[0])
+    end = min(month_end(months[-1]), services.today())
     st.caption(
         f"{format_date(start)} – {format_date(end)} · Kira ve abonelik gibi düzenli ödemeler "
         "günlük alışkanlıkları çarpıtmasın diye bu bölümde hariç tutulur."
@@ -112,7 +111,7 @@ def habits_section(services: ServiceContainer, months: list[str]) -> None:
             )
     with right:
         st.subheader("Günlük harcama ısı haritası")
-        heat_start = max(start, month_start(parse_month_key(add_months(months[-1], -2))))
+        heat_start = max(start, month_start(add_months(months[-1], -2)))
         st.plotly_chart(charts.heatmap_chart(daily_heatmap(frame, heat_start, end)), key="heat")
     st.subheader("En büyük 10 harcama")
     top = top_expenses(frame, start, end)
@@ -162,8 +161,13 @@ def inflation_section(services: ServiceContainer, months: list[str]) -> None:
     if not cpi.values:
         st.info("TÜFE verisi yok. Ayarlar sayfasından ekleyebilirsin.")
         return
-    summaries = monthly_summaries(services.frame(), months)
-    nominal = {s.month: s.expense for s in summaries}
+    # Yarım kalan ay, aylık toplamı henüz eksik olduğu için karşılaştırmaya katılmaz.
+    current = month_key(services.today())
+    complete = [m for m in months if m < current]
+    if len(complete) < 2:
+        st.info("Enflasyon karşılaştırması için en az 2 tamamlanmış ay gerekiyor.")
+        return
+    nominal = {s.month: s.expense for s in monthly_summaries(services.frame(), complete)}
     cpi_months = sorted(cpi.values, reverse=True)
     default = max((m for m in cpi_months if m <= months[-1]), default=cpi_months[0])
     base = st.selectbox(
@@ -181,15 +185,18 @@ def inflation_section(services: ServiceContainer, months: list[str]) -> None:
     if series.missing_months:
         missing = ", ".join(format_month(m) for m in series.missing_months)
         st.caption(f"TÜFE verisi olmayan aylar reel hesaba katılmadı: {missing}.")
-    st.caption(f"Kaynak: {cpi.source}. Reel tutar = nominal × TÜFE(baz ay) / TÜFE(o ay).")
+    st.caption(
+        f"Kaynak: {cpi.source}. Reel tutar = nominal × TÜFE(baz ay) / TÜFE(o ay). "
+        "İçinde bulunulan ay tamamlanmadığı için gösterilmez."
+    )
 
 
 def anomaly_section(services: ServiceContainer, months: list[str]) -> None:
     """Olağandışı işlemler ve kategori ayları."""
     frame = services.frame()
     categories = services.categories.category_map()
-    start = month_start(parse_month_key(months[0]))
-    end = min(month_end(parse_month_key(months[-1])), services.today())
+    start = month_start(months[0])
+    end = min(month_end(months[-1]), services.today())
     items = detect_transaction_anomalies(frame, start, end)
     monthly = detect_monthly_anomalies(frame, months)
     if not items and not monthly:

@@ -96,7 +96,13 @@ def render() -> None:
     frame = services.frame()
     categories = services.categories.category_map()
     summary = monthly_summary(frame, month)
-    summary_cards(summary, monthly_summary(frame, previous_month(month)))
+    if month == current:
+        # Yarım kalan ay, geçen ayın tamamıyla değil aynı dönemiyle karşılaştırılır.
+        day = services.today().day
+        previous = monthly_summary(frame, previous_month(month), until_day=day)
+        summary_cards(summary, previous, f"geçen ayın ilk {day} gününe göre")
+    else:
+        summary_cards(summary, monthly_summary(frame, previous_month(month)))
 
     left, right = st.columns([3, 2], gap="large")
     with left:

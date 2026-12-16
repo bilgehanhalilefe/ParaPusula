@@ -72,9 +72,20 @@ def compute_change(current: int, previous: int) -> Change:
     return Change(current, previous, Decimal(current - previous) / Decimal(previous), False)
 
 
-def monthly_summary(frame: pd.DataFrame, month: str) -> MonthlySummary:
-    """Verilen ayın özetini hesaplar."""
+def monthly_summary(
+    frame: pd.DataFrame, month: str, until_day: int | None = None
+) -> MonthlySummary:
+    """Verilen ayın özetini hesaplar.
+
+    Args:
+        frame: İşlem tablosu.
+        month: Ay ("YYYY-MM").
+        until_day: Verilirse yalnızca ayın ilk ``until_day`` günü sayılır. Yarım
+            kalan bu ayı geçen ayın aynı dönemiyle karşılaştırmak için kullanılır.
+    """
     month_frame = in_month(frame, month)
+    if until_day is not None:
+        month_frame = month_frame[month_frame["date"].dt.day <= until_day]
     return MonthlySummary(
         month=month,
         income=total(incomes(month_frame)),

@@ -13,7 +13,7 @@ kaynağa dayanmaz.
 # Düzenli işlemler: (ad, tür, kategori, tutar TL, ayın günü, ödeme yöntemi)
 # ---------------------------------------------------------------------------
 RECURRING_INCOME = (
-    ("Harçlık (aile)", "harclik", 8_000, 1, "transfer"),
+    ("Harçlık (aile)", "harclik", 9_000, 1, "transfer"),
     ("KYK bursu", "burs_kyk", 4_000, 5, "transfer"),
 )
 RECURRING_EXPENSES = (
@@ -23,8 +23,10 @@ RECURRING_EXPENSES = (
     ("Video aboneliği", "abonelikler", 230, 20, "credit_card"),
 )
 
-# Hafta sonu yarı zamanlı iş: her pazar ödenen yevmiye (en az, en çok)
-WEEKEND_JOB_PAY = (1_200, 1_600)
+# Haftalık düzenli gelir: (ad, kategori, tutar TL, haftanın günü 1=Pzt..7=Paz, ödeme yöntemi)
+# Hafta sonu yarı zamanlı kafe işi: ücret her pazar sabit olarak ödenir. Düzenli
+# kural olduğu için ay sonu tahmini, ayın kalanındaki ödemeleri de hesaba katar.
+WEEKLY_INCOME = (("Hafta sonu kafe işi", "maas", 1_400, 7, "transfer"),)
 
 # ---------------------------------------------------------------------------
 # Değişken harcamalar: (en az, en çok) TL
@@ -34,12 +36,12 @@ WEEKEND_JOB_PAY = (1_200, 1_600)
 # Gerçek harcamalara daha çok benzer ve olağandışı harcama tespitinde
 # yerleştirilmemiş "yanlış alarm" üretmez.
 # ---------------------------------------------------------------------------
-MARKET = (300, 800)
+MARKET = (250, 600)
 MARKET_DAYS = (1, 5)  # haftada 1-2 alışveriş: salı (ara sıra) ve cumartesi (her hafta)
 MARKET_SECOND_TRIP_PROBABILITY = 0.45
 
-WEEKDAY_FOOD = (80, 340)  # kahve, simit, yemekhane, öğle yemeği
-WEEKDAY_FOOD_PROBABILITY = 0.65
+WEEKDAY_FOOD = (70, 260)  # kahve, simit, yemekhane, öğle yemeği
+WEEKDAY_FOOD_PROBABILITY = 0.6
 WEEKEND_FOOD = (150, 360)  # arkadaşlarla yemek, sipariş
 WEEKEND_FOOD_PROBABILITY = 0.45
 
@@ -47,8 +49,8 @@ TRANSIT_TOPUP = (200, 400)  # her pazartesi İstanbulkart dolumu
 TAXI = (200, 380)
 TAXI_GROWTH_PER_MONTH = 1  # her ay bir taksi yolculuğu daha: ulaşım aydan aya artar
 
-WEEKEND_FUN = (200, 500)
-WEEKEND_FUN_PROBABILITY = 0.5
+WEEKEND_FUN = (150, 350)
+WEEKEND_FUN_PROBABILITY = 0.6
 
 CLOTHING = (400, 1_200)
 CLOTHING_PROBABILITY = 0.6
@@ -74,10 +76,10 @@ CONCERT_OVERSPEND = ("Konser bileti", "eglence", 1_600)  # 3 ay önce: eğlence 
 
 # Aylık bütçe limitleri (TL)
 BUDGETS = {
-    "market": 3_800,
-    "yemek_kafe": 4_500,
+    "market": 3_000,
+    "yemek_kafe": 3_600,
     "ulasim": 1_900,
-    "eglence": 1_800,
+    "eglence": 1_300,
     "giyim": 1_000,
     "teknoloji": 800,
     "kisisel_bakim": 500,

@@ -11,7 +11,7 @@ from parapusula.app_data import AppData
 from parapusula.config import SAMPLE_CPI_FILE
 from parapusula.demo import amounts as amt
 from parapusula.demo import build_sample_cpi, generate_demo_data, install_demo_data
-from parapusula.enums import TransactionSource
+from parapusula.enums import Frequency, TransactionSource
 from parapusula.exceptions import ValidationError
 from parapusula.insights import InsightEngine, build_context
 from parapusula.services.anomaly import detect_transaction_anomalies
@@ -48,7 +48,8 @@ def test_demo_is_valid_and_within_period(demo: AppData) -> None:
     start = month_start(add_months(month_key(TODAY), -6))
     assert all(start <= tx.date <= TODAY for tx in demo.transactions)
     assert len(demo.transactions) > 250
-    assert len(demo.recurring_rules) == 6
+    assert len(demo.recurring_rules) == 7
+    assert any(rule.frequency is Frequency.WEEKLY for rule in demo.recurring_rules)
     assert len(demo.categorization_rules) > 20
     assert demo.budgets
 

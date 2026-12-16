@@ -4,10 +4,12 @@ Streamlit'in ``AppTest`` aracı sayfaları tarayıcı olmadan çalıştırır. S
 oturum durumuna önceden konur; böylece testler gerçek veri dosyasına dokunmaz.
 """
 
+import logging
 from datetime import date
 from pathlib import Path
 
 import pytest
+from _pytest.logging import LogCaptureFixture
 from streamlit.testing.v1 import AppTest
 
 from parapusula.demo import generate_demo_data
@@ -60,17 +62,35 @@ def _assert_clean(app: AppTest) -> None:
     assert not unexpected, unexpected
 
 
+def _ui_log_records(caplog: LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.name.startswith("parapusula.ui")]
+
+
+@pytest.fixture(autouse=True)
+def _no_file_logging(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Testler projenin logs/ klasörüne yazmasın."""
+    import parapusula.logging_setup as logging_setup
+
+    original = logging_setup.setup_logging
+    monkeypatch.setattr(logging_setup, "setup_logging", lambda: original(tmp_path))
+
+
 @pytest.mark.parametrize("page", PAGES)
-def test_every_page_renders_with_demo_data(page: str) -> None:
+def test_every_page_renders_with_demo_data(page: str, caplog: LogCaptureFixture) -> None:
+    caplog.set_level(logging.WARNING, logger="parapusula.ui")
     app = _run(_services(with_demo=True), page)
     _assert_clean(app)
     assert app.title
+    # Sayfa açılırken ui_errors hiçbir hata yakalamamalı (beklenen ya da beklenmeyen).
+    assert not _ui_log_records(caplog)
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_every_page_renders_without_data(page: str) -> None:
+def test_every_page_renders_without_data(page: str, caplog: LogCaptureFixture) -> None:
+    caplog.set_level(logging.WARNING, logger="parapusula.ui")
     app = _run(_services(with_demo=False), page)
     _assert_clean(app)
+    assert not _ui_log_records(caplog)
 
 
 def test_welcome_screen_loads_demo() -> None:
@@ -93,7 +113,8 @@ def test_add_transaction_form() -> None:
     assert len(services.repo.get_data().transactions) == before + 1
 
 
-def test_invalid_amount_shows_turkish_error() -> None:
+def test_invalid_amount_shows_turkish_error(caplog: LogCaptureFixture) -> None:
+    caplog.set_level(logging.WARNING, logger="parapusula.ui")
     services = _services(with_demo=True)
     app = _run(services, "ui/pages/islemler.py")
     app.text_input[0].input("abc")
@@ -102,3 +123,5 @@ def test_invalid_amount_shows_turkish_error() -> None:
     assert any("geçerli bir tutar" in e.value or "Tutar" in e.value for e in app.error), [
         e.value for e in app.error
     ]
+    # Yakalanan hata günlüğe de yazılır (duman testlerinin dayandığı davranış).
+    assert _ui_log_records(caplog)

@@ -111,3 +111,16 @@ def test_monthly_anomaly_with_constant_history_and_new_category() -> None:
     )
     found = detect_monthly_anomalies(frame, ["2026-06"])
     assert [item.category_id for item in found] == ["market"]  # sağlık geçmişte yok → işaretlenmez
+
+
+def test_small_but_statistically_extreme_difference_is_not_flagged() -> None:
+    # Geçmiş çok sıkışık: medyan 290 ₺, MAD 1 ₺. 384 ₺ için robust z çok yüksek
+    # ama tutar medyanın 1,5 katına ulaşmadığı için pratikte önemsizdir.
+    tight = [29000, 28900, 29100, 29000, 28800, 29200, 29000, 28900, 29100, 29000]
+    check = check_outlier(38400, tight)
+    assert check is not None
+    assert check.score is not None and check.score > 3.5
+    assert not check.is_outlier
+    # Medyanın 1,5 katını geçen tutar hem istatistiksel hem pratik olarak olağandışı.
+    big = check_outlier(45000, tight)
+    assert big is not None and big.is_outlier

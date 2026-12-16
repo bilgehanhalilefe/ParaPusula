@@ -78,6 +78,7 @@ def ui_errors() -> Iterator[None]:
     try:
         yield
     except ParaPusulaError as exc:
+        logger.warning("Kullanıcıya gösterilen hata: %s", exc.user_message)
         st.error(exc.user_message)
     except Exception:
         logger.exception("Arayüzde beklenmeyen hata")

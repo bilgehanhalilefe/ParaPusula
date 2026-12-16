@@ -40,6 +40,21 @@ def test_monthly_summary(small_data: AppData) -> None:
     assert months_with_data(transactions_to_frame([])) == []
 
 
+def test_monthly_summary_until_day_counts_only_first_days() -> None:
+    frame = transactions_to_frame(
+        [
+            income(500000, date(2026, 5, 1)),
+            make_tx(10000, date(2026, 5, 10)),
+            make_tx(20000, date(2026, 5, 11)),
+            income(70000, date(2026, 5, 25)),
+        ]
+    )
+    partial = monthly_summary(frame, "2026-05", until_day=10)
+    assert (partial.income, partial.expense) == (500000, 10000)
+    full = monthly_summary(frame, "2026-05")
+    assert (full.income, full.expense) == (570000, 30000)
+
+
 def test_frame_keeps_amounts_as_int64(small_data: AppData) -> None:
     frame = transactions_to_frame(small_data.transactions)
     assert str(frame["amount"].dtype) == "int64"

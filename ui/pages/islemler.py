@@ -1,6 +1,6 @@
 """İşlemler: ekleme, filtreleme, düzenleme, silme ve CSV dışa aktarma."""
 
-from datetime import date, timedelta
+from datetime import date
 
 import streamlit as st
 
@@ -9,7 +9,7 @@ from parapusula.exceptions import ValidationError
 from parapusula.models import Transaction
 from parapusula.services.container import ServiceContainer
 from parapusula.services.transaction_filter import TransactionFilter
-from parapusula.utils.dates import month_key, month_start
+from parapusula.utils.dates import add_months, month_key, month_start
 from parapusula.utils.money import amount_input_text, format_amount, parse_amount
 from ui.components import (
     category_formatter,
@@ -87,7 +87,7 @@ def filter_panel(services: ServiceContainer) -> TransactionFilter:
         first, second, third = st.columns(3)
         period = first.date_input(
             "Tarih aralığı",
-            value=(month_start(today) - timedelta(days=90), today),
+            value=(month_start(add_months(month_key(today), -2)), today),
             max_value=today,
             format=DATE_FORMAT,
             key="filter_dates",

@@ -72,42 +72,49 @@ def kind_selector(key: str, label: str = "Tür") -> TransactionKind:
 # ---------------------------------------------------------------------------
 # Kartlar ve çubuklar
 # ---------------------------------------------------------------------------
-def _delta_text(current: int, previous: int) -> str | None:
+def _delta_text(current: int, previous: int, comparison: str) -> str | None:
     change = compute_change(current, previous)
     if change.is_new:
         return "yeni"
     if change.ratio is None:
         return None
-    return f"{format_percent(change.ratio, signed=True)} geçen aya göre"
+    return f"{format_percent(change.ratio, signed=True)} {comparison}"
 
 
-def summary_cards(summary: MonthlySummary, previous: MonthlySummary) -> None:
-    """Gelir, gider, net ve tasarruf oranı kartları (geçen aya göre değişimle)."""
+def summary_cards(
+    summary: MonthlySummary, previous: MonthlySummary, comparison: str = "geçen aya göre"
+) -> None:
+    """Gelir, gider, net ve tasarruf oranı kartları (önceki döneme göre değişimle).
+
+    Net, eksiden artıya geçebildiği için yüzdeyle değil tutar farkıyla
+    karşılaştırılır; aksi hâlde "-%198" gibi anlamsız oranlar çıkar.
+    """
     columns = st.columns(4)
     columns[0].metric(
         "Toplam gelir",
         format_amount(summary.income),
-        _delta_text(summary.income, previous.income),
+        _delta_text(summary.income, previous.income, comparison),
         border=True,
     )
     columns[1].metric(
         "Toplam gider",
         format_amount(summary.expense),
-        _delta_text(summary.expense, previous.expense),
+        _delta_text(summary.expense, previous.expense, comparison),
         delta_color="inverse",
         border=True,
     )
     columns[2].metric(
         "Net",
         format_amount(summary.net, signed=True),
-        _delta_text(summary.net, previous.net),
+        f"{format_amount(summary.net - previous.net, signed=True)} {comparison}",
         border=True,
     )
     rate, previous_rate = summary.savings_rate, previous.savings_rate
     delta = None
     if rate is not None and previous_rate is not None:
         points = (rate - previous_rate) * 100
-        delta = f"{'+' if points >= 0 else '-'}{abs(points):.1f} puan".replace(".", ",")
+        sign = "+" if points >= 0 else "-"
+        delta = f"{sign}{abs(points):.1f} puan {comparison}".replace(".", ",")
     columns[3].metric(
         "Tasarruf oranı",
         format_percent(rate) if rate is not None else "hesaplanamaz",

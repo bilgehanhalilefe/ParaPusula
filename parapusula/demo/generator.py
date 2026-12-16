@@ -50,17 +50,18 @@ class _DemoBuilder(DemoBuilderBase):
     # -- bölümler ----------------------------------------------------------
     def recurring_rules(self) -> list[RecurringRule]:
         """Düzenli kuralları oluşturur ve bugüne kadarki işlemlerini üretir."""
-        specs = [(INCOME, *spec) for spec in amt.RECURRING_INCOME]
-        specs += [(EXPENSE, *spec) for spec in amt.RECURRING_EXPENSES]
+        specs = [(INCOME, Frequency.MONTHLY, *spec) for spec in amt.RECURRING_INCOME]
+        specs += [(INCOME, Frequency.WEEKLY, *spec) for spec in amt.WEEKLY_INCOME]
+        specs += [(EXPENSE, Frequency.MONTHLY, *spec) for spec in amt.RECURRING_EXPENSES]
         rules: list[RecurringRule] = []
-        for kind, name, category_id, amount_tl, day, method in specs:
+        for kind, frequency, name, category_id, amount_tl, day, method in specs:
             rule = RecurringRule(
                 id=self._id(),
                 name=name,
                 kind=kind,
                 amount=amount_tl * 100,
                 category_id=category_id,
-                frequency=Frequency.MONTHLY,
+                frequency=frequency,
                 day=day,
                 start_date=self.start,
                 payment_method=PaymentMethod(method),
@@ -80,7 +81,7 @@ class _DemoBuilder(DemoBuilderBase):
         return rules
 
     def daily_life(self) -> None:
-        """Gün gün tekrarlanan alışkanlıklar: market, kafe, yemek, ulaşım, eğlence, iş."""
+        """Gün gün tekrarlanan alışkanlıklar: market, kafe, yemek, ulaşım, eğlence."""
         for day in iter_days(self.start, self.today):
             weekday = day.weekday()
             weekend = weekday >= 5
@@ -106,15 +107,6 @@ class _DemoBuilder(DemoBuilderBase):
                 self._add(day, "eglence", self._amount(amt.WEEKEND_FUN), self.rng.choice(FUN))
             if weekday == 0:
                 self._add(day, "ulasim", self._amount(amt.TRANSIT_TOPUP), "İstanbulkart dolum")
-            if weekday == 6:
-                self._add(
-                    day,
-                    "maas",
-                    self._amount(amt.WEEKEND_JOB_PAY),
-                    "Hafta sonu kafe işi (yevmiye)",
-                    kind=INCOME,
-                    method=PaymentMethod.TRANSFER,
-                )
 
     def monthly_extras(self) -> None:
         """Ayda birkaç kez olan harcamalar ve her ay artan taksi kullanımı."""
