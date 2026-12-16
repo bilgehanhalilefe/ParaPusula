@@ -1,0 +1,291 @@
+# Mühendislik kararları
+
+Her karar için: **ne seçildi**, **alternatifler** ve **gerekçe**. Belirsiz
+kalan noktalarda kendi verdiğim kararlar da burada, gerekçeleriyle birlikte.
+
+---
+
+## 1. Depolama: JSON dosyası mı, SQLite mı?
+
+**Karar:** Tek bir JSON dosyası (`data/parapusula.json`) ve ayrı bir TÜFE dosyası.
+
+**Alternatifler:** SQLite, CSV dosyaları, bir sunucu veritabanı (PostgreSQL).
+
+**Gerekçe:**
+- Tek kullanıcılı, yerel bir uygulama. Bir öğrencinin yıllık işlem sayısı
+  birkaç bin. 24 aylık demo (yaklaşık 1.500 işlem) 0,65 MB tutuyor ve
+  milisaniyeler içinde okunuyor; bu veriyle en yavaş sayfa (Analiz) 1 saniyenin
+  altında açılıyor.
+- JSON insan tarafından okunabilir. Kullanıcı verisini indirip açabilir,
+  yedeğini alabilir, başka bir bilgisayara taşıyabilir. Hoca da sunumda
+  dosyayı açıp gösterebilir.
+- Kurulum gerektirmez; Windows, macOS ve Linux'ta aynı şekilde çalışır.
+- Bütün veri zaten belleğe alınıp pandas ile analiz ediliyor. SQL sorgularının
+  sunacağı bir avantaj yok.
+- **Geçiş kolay:** Servisler `Repository` arayüzüne bağımlı. SQLite'a geçmek
+  için yalnızca `SqliteRepository` yazmak yeter; servis ve arayüz kodu değişmez.
+
+**Bedeli:** Her kayıtta dosyanın tamamı yeniden yazılır. On binlerce işlemde
+bu yavaşlar; o noktada SQLite'a geçilmeli (bkz. gelecek çalışmalar).
+
+## 2. Para: neden `float` değil de kuruş olarak `int`?
+
+**Karar:** Bütün tutarlar kuruş cinsinden tam sayı (`int`) olarak saklanır.
+Bölme ve oran gerektiren hesaplar `Decimal` ile yapılır ve sonuç
+`ROUND_HALF_UP` ile kuruşa yuvarlanır. pandas içinde de tutarlar `int64`'tür.
+TL'ye çevirme yalnızca gösterimde yapılır.
+
+**Alternatifler:** `float`, her yerde `Decimal`, TL cinsinden `Decimal` string.
+
+**Gerekçe:**
+- `float` ikili tabanda çalışır: `0.1 + 0.2 == 0.30000000000000004`. Para
+  hesabında bu küçük hatalar toplandıkça kuruş farkları oluşur.
+- Tam sayı toplamı hiçbir zaman hata yapmaz ve JSON'da doğal olarak saklanır.
+- `Decimal` yalnızca bölmenin olduğu yerlerde (oran, ortalama, tahmin)
+  kullanılır. Böylece hem doğru hem okunaklı kalır.
+- Grafik kütüphanesi (plotly) sayı ister. `to_display_float()` yalnızca
+  çizim için kullanılır; ekranda görünen tutar metni her zaman
+  `format_amount()` ile kuruştan üretilir.
+
+## 3. Atomik yazma ve yedekler
+
+**Karar:** Dosya önce aynı klasörde geçici bir dosyaya yazılır, `flush` ve
+`fsync` yapılır, sonra `os.replace` ile asıl dosyanın yerine konur. Her
+kayıttan önce mevcut dosyanın zaman damgalı yedeği alınır (son 10 yedek tutulur).
+
+**Alternatifler:** Doğrudan `open(..., "w")` ile yazmak; yalnızca yedek almak.
+
+**Gerekçe:**
+- Doğrudan yazma sırasında program çökerse ya da elektrik kesilirse dosya
+  yarım kalır ve bütün veri kaybolur.
+- `os.replace` işletim sisteminde atomiktir: dosya ya tamamen eskisidir ya
+  tamamen yenisi. Arada bir durum yoktur.
+- Geçici dosya aynı klasördedir; böylece `os.replace` farklı diskler arasında
+  kopyalamaya dönüşmez.
+- Dosya yine de bozulursa (ör. elle düzenlenip hatalı kaydedilirse) uygulama
+  bozuk dosyayı silmez. Onu `parapusula.bozuk-<zaman>.json` olarak saklar,
+  en yeni geçerli yedeği yükler ve kullanıcıyı uyarır.
+
+## 4. Arayüz: Streamlit
+
+**Karar:** Streamlit + plotly.
+
+**Alternatifler:** Flask/Django + HTML, PyQt/Tkinter masaüstü, React + API.
+
+**Gerekçe:**
+- Tek dilde (Python) ve kısa sürede veri odaklı, etkileşimli bir arayüz.
+- Formlar, tablolar, sekmeler ve grafikler hazır geliyor; zaman çekirdek
+  mantığa ve testlere harcanabildi.
+- Uygulama tarayıcıda açılıyor ama yerel çalışıyor; veri dışarı çıkmıyor.
+
+**Bedeli ve önlemler:** Streamlit her etkileşimde betiği baştan çalıştırır.
+Servisler `st.session_state` içinde bir kez kurulur. Çekirdek paket Streamlit'e
+bağımlı değildir, yani arayüz ileride değiştirilebilir.
+
+## 5. Öneri motoru: kural tabanlı mı, makine öğrenmesi mi?
+
+**Karar:** Kural tabanlı (15 kural, Strategy + Registry).
+
+**Alternatifler:** Sınıflandırma ya da kümeleme modelleri, bir dil modeli.
+
+**Gerekçe:**
+- **Veri yok:** Tek bir öğrencinin birkaç aylık verisiyle güvenilir bir model
+  eğitilemez; etiketli eğitim verisi de yok.
+- **Açıklanabilirlik:** Her öneri "çünkü X kategorisinde harcama %35 arttı"
+  diyebiliyor. Kullanıcı nedenini görünce öneriye güvenir. Hoca da kuralı
+  koddan okuyup doğrulayabilir.
+- **Test edilebilirlik:** Her kural için "tetiklenir" ve "tetiklenmez"
+  durumları birim testiyle kanıtlandı.
+- **Gizlilik:** Veri dışarıdaki bir servise gönderilmez.
+- Yeni kural eklemek tek bir sınıf yazmaktan ibarettir (bkz. `kod_turu.md`).
+
+## 6. Olağandışı harcama: neden robust z-skoru?
+
+**Karar:** İşlem düzeyinde medyan ve MAD ile robust z-skoru
+(`z = 0,6745 × (x − medyan) / MAD`, eşik 3,5). MAD sıfırsa IQR yöntemi.
+
+**Alternatifler:** Klasik z-skoru (ortalama ve standart sapma), sabit TL eşiği,
+yüzdelik dilim.
+
+**Gerekçe:**
+- Harcama verisi sağa çarpıktır: çok sayıda küçük, az sayıda büyük harcama.
+- Klasik z-skorunda ortalama ve standart sapma, yakalamak istediğimiz aykırı
+  değerin kendisinden etkilenir. Örneğin 12.500 ₺'lik bir harcama ortalamayı
+  ve standart sapmayı şişirir ve kendini "normal" gösterebilir (maskeleme).
+- Medyan ve MAD, verinin yarısı bozulsa bile değişmez (kırılma noktası %50).
+- 0,6745 katsayısı, normal dağılımda MAD'i standart sapmaya ölçekler. 3,5
+  eşiği Iglewicz ve Hoaglin'in önerdiği değerdir.
+- Geçmiş, değerlendirilen işlemden **önceki** işlemlerdir. Böylece bir işlem
+  kendi geçmişinin parçası olmaz ve sonradan gelen verilerle geçmiş
+  değerlendirmeler değişmez.
+
+### 6a. Ek karar: pratik anlamlılık şartı (tutar ≥ 1,5 × medyan)
+
+Uçtan uca denemede, verinin ilk aylarında (8-10 geçmiş işlem varken) MAD
+tesadüfen çok küçük çıkabildi. Bu durumda robust z-skoru, medyanı 289 ₺ olan
+bir kategoride 384 ₺'lik İstanbulkart dolumunu "olağandışı" buldu.
+Simülasyonda 8 örnekle yanlış alarm oranı yaklaşık %2 çıktı ve bu oran
+dağılımın türünden bağımsızdı.
+
+İstatistiksel anlamlılık, pratik anlamlılık demek değildir. Bu yüzden ikinci
+bir şart eklendi: tutar kategori medyanının en az **1,5 katı** olmalı
+(`config.ANOMALY_MIN_RATIO_TO_MEDIAN`). Eşik göreli olduğu için enflasyonla
+eskimez. Yerleştirilen bütün demo anomalileri (medyanın 6-50 katı) yine
+yakalanıyor. Spesifikasyondaki "en az 8 örnek" ve "3,5 eşiği" değiştirilmedi.
+
+## 7. Sabit TL eşikleri yerine göreli eşikler
+
+**Karar:** Bütün eşikler oransal: "artış ≥ %25 ve artış tutarı ≥ aylık
+giderin %3'ü", "küçük harcama = aylık gelirin %1'inden az", "sabit gider
+yükü ≥ ortalama gelirin %30'u" gibi. Hepsi `config.py`'de.
+
+**Gerekçe:** "100 ₺'den fazla artış" gibi sabit bir eşik, yüksek enflasyonda
+birkaç ay içinde anlamını yitirir. Ayrıca geliri 10.000 ₺ olan ile 40.000 ₺
+olan öğrenci için aynı tutar aynı anlama gelmez. İkinci şart (tutar şartı)
+küçük kategorilerde gürültüyü önler: 20 ₺'den 30 ₺'ye çıkan bir harcama %50
+artmıştır ama önemsizdir.
+
+## 8. Yarım kalan ayın karşılaştırılması: "geçen ayın aynı dönemi"
+
+**Karar:** İçinde bulunulan ay, geçen ayın tamamıyla değil, geçen ayın ilk
+N günüyle karşılaştırılır (N = bugünün ayın kaçıncı günü olduğu). Kategori
+artış/azalış kuralları ve paneldeki özet kartları bu şekilde çalışır.
+
+**Gerekçe:** Ayın 10'unda bu ayın gideri doğal olarak geçen ayın tamamından
+azdır. Tam ayla karşılaştırmak her ay başında sahte "harcama %60 azaldı"
+mesajları üretir. Tasarruf oranı kuralı ise bu ay için ay sonu **tahminini**
+kullanır. Enflasyon karşılaştırması yalnızca **tamamlanmış** aylarla yapılır.
+
+Net tutar karşılaştırmasında yüzde yerine tutar farkı gösterilir. Net, eksiden
+artıya geçebildiği için yüzde değişim anlamsız sonuçlar verir (ör. "-%198").
+
+## 9. Bütçe devralma
+
+**Karar:** Bir ay için bütçe kaydedilmemişse, bütçesi olan en son önceki ayın
+limitleri geçerlidir. Kaydedildiği anda o aya özel bütçe oluşur.
+
+**Gerekçe:** Öğrencinin her ay bütçeyi yeniden girmesi gerekmez. Değişiklik
+yapınca da yalnızca o aydan itibaren geçerli olur; geçmiş aylar bozulmaz.
+
+## 10. Düzenli işlemler: tekrarsız (idempotent) üretim
+
+**Karar:** Her kural `last_generated` tarihini tutar. Üretim yalnızca o
+tarihten sonrasını kapsar ve ayrıca aynı (kural, tarih) çifti için işlem
+zaten var mı diye bakar. Ayın 31'i gibi günler kısa aylarda ayın son gününe kayar.
+
+**Gerekçe:** Uygulama günde birkaç kez açılabilir; her açılışta aynı kira
+ödemesinin tekrar yazılmaması gerekir.
+
+**Belirsiz noktalar için verdiğim kararlar:**
+- Haftalık kurallarda `day` alanı ISO hafta günüdür (1 = Pazartesi, 7 = Pazar).
+  Aylık ve yıllık kurallarda ayın günüdür. Yıllık kurallarda ay, başlangıç
+  tarihinin ayıdır.
+- Spesifikasyonda olmayan bir `payment_method` alanı eklendi. Böylece
+  otomatik üretilen işlemlerin ödeme yöntemi doğru olur (kira havale,
+  abonelik kredi kartı).
+- Kural silinince daha önce üretilmiş işlemler silinmez, yalnızca kuralla
+  bağlantıları kalkar. Geçmiş harcama gerçekten olmuştur.
+
+## 11. Mükerrer kontrolü: "tekrar sırası"
+
+**Karar:** `import_hash = sha256(tarih | tutar | normalize açıklama | tekrar sırası)`.
+
+**Gerekçe:** Yalnızca (tarih, tutar, açıklama) kullanılsaydı, aynı gün aynı
+tutarda iki otobüs bileti tek işlem sanılırdı. Tekrar sırası (0, 1, 2…) iki
+gerçek işlemi ayırır. Aynı dosya tekrar yüklendiğinde ise sıra aynı çıkacağı
+için bütün satırlar atlanır. Kaydetme anında kontrol bir kez daha yapılır
+(önizleme ile kaydetme arasında aynı dosya başka sekmede eklenmiş olabilir).
+
+## 12. Kategoriler: silme yerine arşivleme
+
+**Karar:** İşlemi olan kategori silinemez; önce işlemleri başka kategoriye
+taşınmalı ya da kategori arşivlenmeli. Arşivlenmiş kategori yeni işlemde
+seçilemez ama geçmiş işlemlerde görünür. "Diğer" kategorileri korunur.
+
+**Gerekçe:** Silme, geçmiş işlemleri sahipsiz bırakır ve analizleri bozar.
+İçe aktarmada eşleşmeyen satırlar için "Diğer" kategorileri her zaman gereklidir.
+
+## 13. Hedef katkıları işlem değildir
+
+**Karar:** Hedefe katkı, işlem listesine gider olarak yazılmaz; hedefin
+içindeki `contributions` listesinde tutulur.
+
+**Gerekçe:** Para hesaptan çıkmaz, yalnızca bir amaca ayrılır. Katkıyı gider
+saymak giderleri şişirir, tasarruf oranını düşük gösterir ve "harcama arttı"
+gibi yanlış öneriler doğurur.
+
+## 14. Zaman bağımlılığı: enjekte edilen saat
+
+**Karar:** "Bugün" bilgisi servislere bir `Clock` fonksiyonu olarak verilir
+(`build_services(repo, clock=...)`).
+
+**Gerekçe:** Tahmin, düzenli işlem ve hedef hesapları tarihe bağlıdır.
+Testlerde sabit bir gün (`2026-06-20`) verilerek sonuçlar her gün aynı çıkar.
+
+## 15. Türkçe biçimlendirme: `locale` yerine kendi fonksiyonlarımız
+
+**Karar:** `format_amount`, `parse_amount`, `format_date`, `turkish_lower`
+elle yazıldı.
+
+**Gerekçe:** `locale` modülü işletim sistemine göre farklı davranır ve
+Windows'ta `tr_TR` her zaman yüklü değildir. Python'un `lower()` fonksiyonu
+Türkçede hatalıdır: `"I".lower()` → `"i"` (doğrusu `"ı"`), `"İ".lower()` →
+`"i̇"` (noktalı garip karakter). Önce İ→i ve I→ı dönüşümü yapılır, eşleştirmede
+ayrıca ı→i, ş→s, ğ→g, ü→u, ö→o, ç→c uygulanır.
+
+## 16. Ekstre okuma ayrıntıları
+
+- **Kodlama:** Önce UTF-8 (BOM'lu ya da BOM'suz) denenir. Olmazsa dosyada
+  0x80-0x9F aralığında bayt varsa Windows-1254, yoksa ISO-8859-9 seçilir
+  (Türkçe bankaların eski dışa aktarımları). Türkçe harfler iki tek baytlı
+  kodlamada aynı yerdedir.
+- **Ayırıcı:** `;` ve `,` için her satırda aynı sayıda sütun verip vermediğine
+  bakılır (tutarlılık kontrolü). Tırnak içindeki ayırıcılar sayılmaz.
+- **Sütun önerisi:** Anahtar kelimeler öncelik sırasıyla aranır ve bir sütun
+  yalnızca bir alana atanır. Böylece "İşlem Tarihi" sütunu hem tarih hem
+  açıklama sanılmaz.
+- **Excel sayıları:** Hücredeki `1234.5` değeri `Decimal(str())` ile okunup
+  kuruşa yuvarlanır. Bu, `float`'tan kaynaklanan `1234.4999…` hatalarını önler.
+
+## 17. Hata sınıfları
+
+**Karar:** `ParaPusulaError` ve altında `ValidationError`, `NotFoundError`,
+`StorageError`, `DataImportError`. Hepsinin Türkçe `user_message` alanı var.
+
+**Gerekçe:** Arayüz yalnızca bu hatayı yakalayıp mesajı gösterir. Mesaj,
+hatanın çıktığı yerde, en çok bilgiyle yazılır. `NotFoundError`
+spesifikasyonda yoktu. "Silinmiş bir kaydı düzenlemeye çalışmak" ile "geçersiz
+giriş" farklı durumlar olduğu için eklendi.
+
+## 18. Demo verisi tasarımı
+
+- **Deterministik:** `random.Random(seed)`. Kimlikler de aynı üreteçten
+  geliyor (`uuid4` değil), yani aynı seed ve aynı gün her zaman birebir aynı
+  dosyayı verir.
+- **Tarihler bugüne göre:** Demo her zaman "son 6 ay" olarak görünür.
+- **Üçgen dağılım:** Tutarlar iki düzgün sayının ortalamasıdır; aralığın
+  ortasında yoğunlaşır, uçlar seyrek görülür. Gerçek harcamalara daha çok
+  benzer.
+- **Bütün tutarlar tek dosyada:** `parapusula/demo/amounts.py`. Fiyatlar
+  eskidiğinde yalnızca bu dosya güncellenir.
+- **Hafta sonu işi haftalık düzenli gelir:** İlk sürümde ücret her pazar
+  rastgele tutarlı tekil işlemdi. Ay sonu tahmini spesifikasyon gereği yalnızca
+  **düzenli** gelecek gelirleri hesaba kattığı için ayın kalan pazarlarındaki
+  ücretleri göremiyor ve neredeyse her gün sahte bir "açık" öngörüyordu. Gerçek
+  hayatta da sabit ücretli bir iş, düzenli gelir olarak tanımlanır.
+- **Doğrulama:** 60 farklı tarihte demo üretilerek denendi. Yerleştirilen 3
+  anomali 60/60 yakalandı. Son 3 ayda yanlış alarm 0 çıktı ve her tarihte en
+  az 5 farklı türde öneri üretildi. Test, 4 farklı tarih için en az 6 öneriyi
+  zorunlu tutar.
+
+## 19. Diğer küçük kararlar
+
+| Konu | Karar | Gerekçe |
+|---|---|---|
+| Veri klasörü | `PARAPUSULA_DATA_DIR` / `PARAPUSULA_LOG_DIR` ortam değişkenleri | Testler ve denemeler gerçek veriye dokunmadan çalışır |
+| Tutar girişi | `st.number_input` yerine metin kutusu + `parse_amount` | `number_input` "1.250,50" gibi Türkçe yazımı kabul etmez ve `float` döndürür |
+| Silme | İki adımlı onay; "tüm veriyi sıfırla" için ek onay kutusu | Geri alınamaz işlemler |
+| Tarih | İleri tarihli işlem yok | Planlı ödemeler "düzenli işlemler" ile modellenir; geleceğe tarihli işlem analizleri bozar |
+| Haftanın günleri | Ortalama = toplam / **gün sayısı** | İşlem sayısına bölmek, çok sayıda küçük işlem olan günleri ucuz gösterir |
+| Düzenli işlemler ve alışkanlık analizleri | Haftanın günü ve ısı haritasında hariç | Kira her ayın 1'inde ödenir; dahil edilirse "ayın 1'i pahalı gün" gibi yanlış sonuç çıkar |
+| Dosya boyutu | 300 satırı aşan dosyalar bölündü | Okunabilirlik (ör. `models.py` → `enums.py`, `validation.py`, `app_data.py`) |

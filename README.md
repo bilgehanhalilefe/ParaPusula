@@ -1,0 +1,181 @@
+# 🧭 ParaPusula
+
+Kısıtlı bütçeyle yaşayan üniversite öğrencileri için bütçe takip ve analiz
+uygulaması. Python ve Streamlit ile yazıldı; veriler bilgisayarda yerel bir
+JSON dosyasında tutulur, internete hiçbir şey gönderilmez.
+
+ParaPusula üç soruya cevap verir:
+
+1. **Param nereye gidiyor?** Gelir ve giderleri kategori bazında kaydeder,
+   banka ekstresini içe aktarır, harcamaları grafiklerle analiz eder.
+2. **Ay sonunu getirebilecek miyim?** Kategori bütçeleri, düzenli ödemeler ve
+   bugünkü harcama hızına göre ay sonu tahmini sunar.
+3. **Nereden kısabilirim?** Kural tabanlı öneri motoru, verine bakarak somut
+   ve Türkçe öneriler üretir.
+
+## Özellikler
+
+| Alan | Neler var |
+|---|---|
+| İşlemler | Ekleme, düzenleme, silme (onaylı); tarih, tür, kategori, ödeme yöntemi, tutar aralığı ve açıklama filtreleri (Türkçe karakterlere duyarsız arama); filtrelenen satırların toplamı; CSV dışa aktarma |
+| Bütçeler | Kategori bazlı aylık limitler, önceki aydan otomatik devralma, "geçen ayı kopyala", yeşil/sarı/kırmızı ilerleme çubukları, bütçe/gelir oranı |
+| Düzenli işlemler | Aylık, haftalık, yıllık kurallar; vadesi gelenler uygulama açılışında otomatik ve **tekrarsız** oluşturulur; sabit gider yükü |
+| Hedefler | Birikim hedefleri, katkılar, gereken aylık tutar, son 3 ayın hızına göre tahmini bitiş tarihi |
+| Analiz | Kategori dağılımı, aylık trend, kategori × ay tablosu ve değişim, haftanın günleri, ısı haritası, en büyük 10 harcama, tasarruf oranı, gelecek ay tahmini, enflasyona göre reel harcama, olağandışı harcamalar |
+| Öneriler | 15 kurallı öneri motoru (bütçe aşımı, ay sonu açığı, olağandışı harcama, hafta sonu harcaması, küçük ama sık harcamalar, hedef durumu…) |
+| İçe aktarma | CSV ve XLSX ekstre; kodlama ve ayırıcı algılama; sütun eşleme; anahtar kelime kurallarıyla otomatik kategori; mükerrer satırların atlanması; düzeltmeden kural oluşturma |
+| Güvenlik | Atomik dosya yazma, her kayıttan önce zaman damgalı yedek (son 10), bozuk dosyada en yeni yedekten otomatik kurtarma, şema sürümü ve göç zinciri |
+
+> **Hedef katkıları işlem değildir.** Bir hedefe katkı eklemek, işlem listesine
+> gider yazmaz; yalnızca biriken paranın hangi hedefe ayrıldığını kaydeder.
+> Para zaten hesabındadır; katkı onun "etiketidir". Böylece giderler
+> şişmez ve tasarruf oranı çarpıtılmaz.
+
+## Ekran görüntüleri
+
+Sunumdan önce demo verisiyle aşağıdaki ekran görüntülerini alıp
+`docs/img/` klasörüne koyabilirsin:
+
+| Dosya | Sayfa | Gösterilecek bölüm |
+|---|---|---|
+| `docs/img/panel.png` | Panel | Özet kartları, bütçe çubukları, ay sonu tahmini |
+| `docs/img/analiz.png` | Analiz → Kategoriler | Halka grafik ve kategori × ay tablosu |
+| `docs/img/oneriler.png` | Öneriler | Önem derecesine göre gruplanmış öneriler |
+| `docs/img/ice_aktar.png` | İçe aktar | `sample_data/ornek_ekstre.csv` önizlemesi |
+
+## Kurulum
+
+Gereksinim: **Python 3.11 veya üstü** (3.12 ile geliştirildi ve test edildi).
+
+### Windows (PowerShell)
+
+```powershell
+cd ParaPusula
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+> PowerShell betik çalıştırmayı engellerse bir kez şunu çalıştır:
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+### macOS / Linux
+
+```bash
+cd ParaPusula
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Çalıştırma
+
+```bash
+python scripts/generate_demo_data.py   # isteğe bağlı: 6 aylık demo verisi
+streamlit run app.py
+```
+
+Tarayıcı kendiliğinden açılır (açılmazsa `http://localhost:8501`). Hiç veri
+yoksa karşılama ekranı "Demo verisini yükle" düğmesini sunar.
+
+## Demo verisi
+
+Demo, **Ayşe** personasına göre üretilir: 20 yaşında, bilgisayar mühendisliği
+2. sınıf öğrencisi; yurtta kalıyor; aile harçlığı, KYK bursu ve hafta sonu
+kafe işi geliri var. Veri, betiğin çalıştırıldığı günden geriye 6 ayı kapsar;
+böylece demo her zaman güncel görünür.
+
+```bash
+python scripts/generate_demo_data.py --months 6 --seed 42
+```
+
+| Seçenek | Anlamı |
+|---|---|
+| `--months` | Kaç ay geriye gidileceği (3-24, varsayılan 6) |
+| `--seed` | Rastgelelik tohumu; aynı tohum ve aynı gün her zaman aynı veriyi verir |
+| `--data-file` | Verinin yazılacağı dosya (varsayılan `data/parapusula.json`) |
+| `--tufe-ornek` | Örnek TÜFE dosyasını `sample_data/tufe_ornek.json` olarak yeniden üretir |
+
+Mevcut veri varsa üzerine yazılmadan önce `data/backups/` klasörüne yedeklenir.
+Aynı işlem uygulamada **Ayarlar → Veri → Demo verisini yükle** ile de yapılabilir.
+
+Demoya bilinçli olarak yerleştirilmiş durumlar:
+
+- 2 ay önce 12.500 ₺'lik telefon ekranı değişimi (olağandışı işlem)
+- Geçen ay 1.850 ₺'lik doğum günü yemeği (olağandışı işlem)
+- 3 ay önce konser bileti (eğlence bütçesi aşılır)
+- Her ay bir taksi yolculuğu daha (ulaşım harcaması aydan aya artar)
+- Biri geride, biri yolunda iki birikim hedefi
+
+> **TÜFE verisi hakkında:** `sample_data/tufe_ornek.json` **yapay** bir seridir
+> (100'den başlayıp her ay %2 artar) ve `"is_sample": true` olarak işaretlidir.
+> TÜİK verisi değildir. Gerçek analiz için **Ayarlar → TÜFE** sekmesinden
+> TÜİK'in yayımladığı endeks değerlerini gir ya da `ay;endeks` sütunlu bir CSV
+> içe aktar.
+
+## Testler ve kod kalitesi
+
+```bash
+pytest          # 270+ test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
+ruff check .    # lint
+ruff format .   # biçimlendirme
+```
+
+Testler gerçek `data/` klasörüne dokunmaz: depolama testleri `tmp_path`,
+arayüz duman testleri bellek içi repository kullanır. Kapsam eşiği
+`pyproject.toml` içinde `--cov-fail-under=85` ile zorunludur. Arayüz
+(`ui/`) kapsam hesabının dışındadır ama her sayfa `tests/test_ui_smoke.py`
+içinde demo verisiyle ve boş veriyle Streamlit `AppTest` aracılığıyla açılır.
+
+## Klasör yapısı
+
+```text
+ParaPusula/
+├── app.py                      # Streamlit giriş noktası ve sayfa yönlendirme
+├── parapusula/                 # Çekirdek paket (streamlit içe aktarmaz)
+│   ├── config.py               # Yollar, sınırlar ve bütün eşik değerleri
+│   ├── exceptions.py           # Özel hata sınıfları (Türkçe kullanıcı mesajlı)
+│   ├── enums.py, models.py     # Veri modelleri ve doğrulama
+│   ├── app_data.py             # Bütün uygulama verisi (AppData) ve ayarlar
+│   ├── defaults.py             # Varsayılan kategoriler ve önerilen kurallar
+│   ├── validation.py           # Ortak doğrulama fonksiyonları
+│   ├── logging_setup.py        # logs/app.log, RotatingFileHandler
+│   ├── utils/                  # money, dates, text (Türkçe biçim ve normalizasyon)
+│   ├── storage/                # Repository arayüzü, JSON ve bellek içi gerçekleştirmeler, göçler
+│   ├── services/               # İş kuralları: işlem, kategori, bütçe, analiz, tahmin, içe aktarma…
+│   ├── insights/               # Öneri motoru: bağlam, kayıt defteri, motor ve 15 kural
+│   └── demo/                   # Ayşe demo verisi üreteci ve örnek TÜFE
+├── ui/                         # Streamlit arayüzü
+│   ├── pages/                  # panel, islemler, butceler, analiz, oneriler,
+│   │                           # duzenli_islemler, hedefler, ice_aktar, ayarlar
+│   ├── components.py, charts.py, state.py, settings_*.py
+├── scripts/generate_demo_data.py
+├── sample_data/                # ornek_ekstre.csv, tufe_ornek.json (yapay)
+├── tests/                      # pytest testleri
+├── docs/                       # mimari, kararlar, algoritmalar, kod turu, sunum rehberi
+├── data/                       # Kullanıcı verisi (git'e eklenmez)
+└── logs/                       # Uygulama günlüğü (git'e eklenmez)
+```
+
+## Belgeler
+
+| Belge | İçerik |
+|---|---|
+| [docs/mimari.md](docs/mimari.md) | Katmanlar, Mermaid diyagramları, tasarım desenleri |
+| [docs/kararlar.md](docs/kararlar.md) | Mühendislik kararları, alternatifler ve gerekçeleri |
+| [docs/algoritmalar.md](docs/algoritmalar.md) | Bütün formüller ve sayısal örnekler |
+| [docs/kod_turu.md](docs/kod_turu.md) | Kodu ilk kez okuyan biri için rehber |
+| [docs/sunum_rehberi.md](docs/sunum_rehberi.md) | Slayt taslağı, canlı demo senaryosu, olası sorular |
+| [docs/gelecek_calismalar.md](docs/gelecek_calismalar.md) | Kapsam dışı bırakılanlar ve nasıl eklenebilecekleri |
+
+## Veri nerede?
+
+| Dosya | İçerik |
+|---|---|
+| `data/parapusula.json` | Bütün kategoriler, işlemler, bütçeler, düzenli işlemler, hedefler, kurallar |
+| `data/tufe.json` | Kullanıcının girdiği TÜFE değerleri (yoksa örnek veri kullanılır) |
+| `data/backups/` | Her kayıttan önce alınan zaman damgalı yedekler (son 10) |
+| `logs/app.log` | Uygulama günlüğü |
+
+Veri klasörü `PARAPUSULA_DATA_DIR`, günlük klasörü `PARAPUSULA_LOG_DIR` ortam
+değişkeniyle değiştirilebilir.
