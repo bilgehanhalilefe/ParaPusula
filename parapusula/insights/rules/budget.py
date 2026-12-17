@@ -22,6 +22,7 @@ class BudgetNearLimitRule(InsightRule):
     description = "Bütçe limitine yaklaşıldı"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Uyarı düzeyindeki her bütçe için kalan tutarı ve günü bildirir."""
         insights: list[Insight] = []
         for status in context.budget_statuses:
             if status.level is not BudgetLevel.WARNING:
@@ -54,6 +55,7 @@ class BudgetExceededRule(InsightRule):
     description = "Bütçe aşıldı"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Aşılan her bütçe için aşım tutarını bildirir."""
         insights: list[Insight] = []
         for status in context.budget_statuses:
             if status.level is not BudgetLevel.OVER:
@@ -85,6 +87,7 @@ class MonthEndDeficitRule(InsightRule):
     description = "Ay sonunda açık verme tahmini"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Tahmini net eksiyse açığı ve kalan günler için günlük harcama sınırını bildirir."""
         forecast = context.forecast
         if forecast is None or forecast.projected_net >= 0:
             return []
@@ -122,6 +125,7 @@ class FixedCostLoadRule(InsightRule):
     description = "Sabit gider yükü yüksek"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Sabit gider yükünü ortalama gelirle karşılaştırır."""
         ratio = context.fixed_cost.ratio
         if ratio is None or ratio < INSIGHT_FIXED_COST_RATIO:
             return []

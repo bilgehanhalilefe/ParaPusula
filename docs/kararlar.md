@@ -288,7 +288,7 @@ giriş" farklı durumlar olduğu için eklendi.
 | Tarih | İleri tarihli işlem yok | Planlı ödemeler "düzenli işlemler" ile modellenir; geleceğe tarihli işlem analizleri bozar |
 | Haftanın günleri | Ortalama = toplam / **gün sayısı** | İşlem sayısına bölmek, çok sayıda küçük işlem olan günleri ucuz gösterir |
 | Düzenli işlemler ve alışkanlık analizleri | Haftanın günü ve ısı haritasında hariç | Kira her ayın 1'inde ödenir; dahil edilirse "ayın 1'i pahalı gün" gibi yanlış sonuç çıkar |
-| Dosya boyutu | 300 satırı aşan dosyalar bölündü | Okunabilirlik (ör. `models.py` → `enums.py`, `validation.py`, `app_data.py`) |
+| Dosya boyutu | 300 satırı aşan dosyalar bölündü | Okunabilirlik (ör. `models.py` → `enums.py`, `validation.py`, `app_data.py`, `plans.py`; `RecurringRule` ve `Goal` `plans.py`'de durur ama `parapusula.models` onları yeniden dışa aktarır, bu yüzden içe aktarma yolları değişmez) |
 
 ## 20. Görsel kimlik
 
@@ -297,12 +297,20 @@ giriş" farklı durumlar olduğu için eklendi.
   gösteriyordu. Yerine kâğıt tonlu bir arka plan, koyu yeşil ana renk ve soluk
   (doygunluğu düşük) kategori renkleri seçildi. Grafikler, bütçe çubukları ve
   notlar aynı paleti `ui/theme.py` üzerinden kullanır.
-- **Emoji yok:** Kategori modelinde `icon` alanı geriye dönük uyumluluk için
-  duruyor, ama arayüz onu göstermiyor. Menüde Streamlit'in tek renkli Material
-  simgeleri kullanılıyor.
+- **Başlıklarda emoji yok:** Menüde Streamlit'in tek renkli Material simgeleri
+  kullanılıyor. Kategorilerin `icon` alanı spesifikasyon gereği duruyor ve
+  Ayarlar → Kategoriler'de düzenlenebiliyor (boş bırakılırsa varsayılan simge
+  atanır); ama grafiklerde ve listelerde kategoriler yalnızca adı ve rengiyle
+  gösteriliyor, böylece ekran sade kalıyor.
 - **Uyarı kutuları yerine notlar:** `st.success/warning/info` yerine sol kenarı
-  renkli, küçük etiketli `note()` kartları kullanılıyor. Hata mesajları (`st.error`)
+  renkli, küçük etiketli `note()` kartları kullanılıyor; kayıt bildirimleri ve
+  silme onayları da bu kartlarla gösteriliyor. Hata mesajları (`st.error`)
   bilinçli olarak korundu; kullanıcıyı durdurması gereken tek yer orası.
+- **Önem dereceleri simge ve renkle:** Öneri kartlarının etiketinde, rengin
+  yanında tek renkli küçük bir çizgi simge de var (kritik: üçgen içinde ünlem,
+  uyarı: daire içinde ünlem, bilgi: "i", olumlu: onay işareti). Spesifikasyon
+  "simge ve renkle" gruplamayı istiyor; renk körü bir kullanıcı da dereceyi
+  simgeden ve etiketten ayırt edebiliyor.
 - **Fontlar yerel:** Fraunces (başlık) ve IBM Plex Sans (metin) `static/fonts/`
   altından sunuluyor. Google Fonts bağlantısı kullanılsaydı her açılışta
   kullanıcının IP adresi üçüncü bir tarafa gidecekti; ayrıca internetsiz sunumda
@@ -311,3 +319,16 @@ giriş" farklı durumlar olduğu için eklendi.
   nereye gidiyor?", "Ay sonunu getirebilecek miyim?", "Nereden kısabilirim?").
   Öneri metinlerindeki "Tebrikler!" gibi ünlemli ifadeler sade cümlelerle
   değiştirildi.
+
+## 21. Python 3.11 desteği ve sabit sürümler
+
+- **Karar:** `requirements.txt` bütün sürümleri sabitler; yalnızca numpy için
+  Python sürümüne göre iki satır vardır (`numpy==2.5.5; python_version >= "3.12"`
+  ve `numpy==2.4.6; python_version < "3.12"`).
+- **Neden:** Spesifikasyon "Python 3.11 veya üstü" diyor, ama numpy 2.5 serisi
+  Python 3.12 istiyor. Tek bir numpy sürümüne sabitlemek ya 3.11 kullanıcısını
+  dışarıda bırakırdı ya da 3.12'de eski bir sürüme mahkûm ederdi. pandas 3.1.2
+  numpy ≥ 2.0.2 istediği için iki sürüm de uyumlu.
+- **Doğrulama:** Proje git'ten temiz bir klasöre çıkarılıp Python 3.11.18 ve
+  3.12 ile ayrı ayrı sıfırdan kuruldu; demo betiği, bütün testler, `ruff check`
+  ve `streamlit run app.py` iki sürümde de hatasız çalıştı.

@@ -90,10 +90,15 @@ class CategoryService:
         """Kategorinin adını, rengini, simgesini ve (kullanılmıyorsa) türünü günceller.
 
         Raises:
-            ValidationError: Tür değiştirilmek isteniyor ama kategori kullanımdaysa.
+            ValidationError: Tür değiştirilmek isteniyor ama kategori kullanımdaysa
+                ya da "Diğer" kategorilerinden biriyse.
         """
         current = self.get(category_id)
         new_kind = kind or current.kind
+        if new_kind is not current.kind and category_id in PROTECTED_CATEGORY_IDS:
+            raise ValidationError(
+                "'Diğer' kategorilerinin türü değiştirilemez; içe aktarmada gereklidir."
+            )
         if new_kind is not current.kind and self._is_referenced(category_id):
             raise ValidationError(
                 "İşlemi ya da düzenli işlemi olan bir kategorinin türü değiştirilemez."

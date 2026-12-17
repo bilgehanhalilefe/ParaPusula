@@ -7,16 +7,20 @@ from parapusula.defaults import suggested_categorization_rules
 from parapusula.enums import TransactionKind
 from parapusula.exceptions import ValidationError
 from parapusula.models import Category
+from parapusula.services.category_service import PROTECTED_CATEGORY_IDS
 from parapusula.services.container import ServiceContainer
 from ui.components import category_formatter, confirm_action, kind_selector
 from ui.state import flash, ui_errors
 
 DEFAULT_COLOR = "#8E8A82"
+ICON_HELP = "İsteğe bağlı; boş bırakılırsa varsayılan simge kullanılır."
+KIND_LOCKED_HELP = "İşlemi olan kategorilerin ve 'Diğer' kategorilerinin türü değiştirilemez."
 
 
 def _category_table(services: ServiceContainer, categories: list[Category]) -> pd.DataFrame:
     return pd.DataFrame(
         {
+            "Simge": [c.icon for c in categories],
             "Kategori": [c.name for c in categories],
             "Tür": [c.kind.label for c in categories],
             "Renk": [c.color for c in categories],
@@ -31,29 +35,41 @@ def _new_category(services: ServiceContainer) -> None:
     with st.expander("Yeni kategori"):
         kind = kind_selector("new_category_kind")
         with st.form("new_category", clear_on_submit=True, border=False):
-            first, second = st.columns([4, 1])
+            first, second, third = st.columns([4, 1, 1])
             name = first.text_input("Ad", placeholder="Örn. Spor salonu")
-            color = second.color_picker("Renk", value=DEFAULT_COLOR)
+            icon = second.text_input("Simge", max_chars=4, help=ICON_HELP)
+            color = third.color_picker("Renk", value=DEFAULT_COLOR)
             submitted = st.form_submit_button("Ekle", type="primary")
         if submitted:
             with ui_errors():
-                # Simge alanı veri modelinde duruyor ama arayüzde gösterilmiyor.
-                services.categories.add(name, kind, color.upper(), "")
+                services.categories.add(name, kind, color.upper(), icon)
                 flash(f"'{name}' kategorisi eklendi.")
                 st.rerun()
 
 
 def _edit_category(services: ServiceContainer, category: Category) -> None:
     st.markdown(f"#### {category.name}")
+    in_use = services.categories.usage_count(category.id) > 0
+    kind_locked = in_use or category.id in PROTECTED_CATEGORY_IDS
+    kinds = list(TransactionKind)
     with st.form(f"edit_category_{category.id}", border=True):
-        first, second = st.columns([4, 1])
+        first, second, third, fourth = st.columns([3, 2, 1, 1])
         name = first.text_input("Ad", value=category.name)
-        color = second.color_picker("Renk", value=category.color)
+        kind = second.selectbox(
+            "Tür",
+            kinds,
+            index=kinds.index(category.kind),
+            format_func=lambda item: item.label,
+            disabled=kind_locked,
+            help=KIND_LOCKED_HELP if kind_locked else None,
+        )
+        icon = third.text_input("Simge", value=category.icon, max_chars=4, help=ICON_HELP)
+        color = fourth.color_picker("Renk", value=category.color)
         submitted = st.form_submit_button("Kaydet", type="primary")
     if submitted:
         with ui_errors():
             services.categories.update(
-                category.id, name=name, color=color.upper(), icon=category.icon
+                category.id, name=name, color=color.upper(), icon=icon, kind=kind
             )
             flash("Kategori güncellendi.")
             st.rerun()

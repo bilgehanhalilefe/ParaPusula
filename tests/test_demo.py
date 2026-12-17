@@ -1,6 +1,9 @@
 """Demo verisi testleri: determinizm, senaryolar ve öneri motoru çıktısı."""
 
 import json
+import os
+import subprocess
+import sys
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -124,3 +127,28 @@ def test_script_runs_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert target.exists()
     assert script.main(["--months", "3", "--data-file", str(target)]) == 0  # yedek alınır
     assert script.main(["--months", "1", "--data-file", str(target)]) == 1
+
+
+def test_script_survives_single_byte_console(tmp_path: Path) -> None:
+    """Windows'ta çıktı yönlendirilince kodlama cp1254 olur; betik çökmemeli."""
+    root = Path(__file__).resolve().parent.parent
+    env = {**os.environ, "PYTHONIOENCODING": "cp1254", "PARAPUSULA_LOG_DIR": str(tmp_path)}
+    target = tmp_path / "veri.json"
+    for _ in range(2):  # ikinci çalıştırma yedek mesajını da basar
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(root / "scripts" / "generate_demo_data.py"),
+                "--months",
+                "3",
+                "--data-file",
+                str(target),
+            ],
+            capture_output=True,
+            env=env,
+            cwd=root,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr.decode("cp1254", errors="replace")
+        assert "Demo verisi hazır" in result.stdout.decode("cp1254")
+    assert "yedeklendi" in result.stdout.decode("cp1254")

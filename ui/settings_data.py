@@ -18,7 +18,7 @@ from parapusula.services.container import ServiceContainer
 from parapusula.services.inflation import parse_cpi_month, parse_cpi_value
 from parapusula.storage.serialization import parse_app_data, serialize_app_data
 from parapusula.utils.dates import format_month
-from ui.components import confirm_action
+from ui.components import confirm_action, note
 from ui.state import flash, reset_services, ui_errors
 
 MONTH_COLUMN = "Ay (YYYY-AA)"
@@ -43,10 +43,12 @@ def cpi_tab(services: ServiceContainer) -> None:
     """TÜFE verisini elle düzenleme ve CSV'den içe aktarma."""
     cpi = services.inflation.get_cpi()
     if cpi.is_sample:
-        st.warning(
-            "Şu an **örnek (yapay)** TÜFE verisi kullanılıyor; bu değerler resmî değildir. "
-            "Gerçek analiz için TÜİK'in yayımladığı TÜFE endekslerini (2003=100) gir ya da "
-            "içe aktar. Girdiğin anda örnek veri devreden çıkar."
+        note(
+            "Şu an örnek (yapay) TÜFE verisi kullanılıyor",
+            "Bu değerler resmî değildir. Gerçek analiz için TÜİK'in yayımladığı TÜFE "
+            "endekslerini (2003=100) gir ya da içe aktar. Girdiğin anda örnek veri devreden çıkar.",
+            "warning",
+            tag="Örnek veri",
         )
     st.caption(f"Kaynak: {cpi.source} · {len(cpi.values)} ay")
     st.markdown("**CSV'den içe aktar** — sütunlar: `ay;endeks` (ör. `2026-01;3412,55`)")

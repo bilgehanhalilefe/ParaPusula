@@ -15,6 +15,7 @@ from ui.components import (
     category_formatter,
     confirm_action,
     kind_selector,
+    note,
     page_header,
     transactions_frame,
 )
@@ -29,7 +30,9 @@ SORT_OPTIONS = {
 }
 
 
-def _category_options(services: ServiceContainer, kind: TransactionKind, keep: str | None = None):
+def _category_options(
+    services: ServiceContainer, kind: TransactionKind, keep: str | None = None
+) -> list[str]:
     options = [c.id for c in services.categories.list_categories(kind)]
     if keep and keep not in options:
         options.append(keep)
@@ -116,7 +119,7 @@ def filter_panel(services: ServiceContainer) -> TransactionFilter:
         min_amount = parse_amount(min_text) if min_text.strip() else None
         max_amount = parse_amount(max_text) if max_text.strip() else None
     except ValidationError as exc:
-        st.warning(f"Tutar filtresi yok sayıldı: {exc.user_message}")
+        note("Tutar filtresi yok sayıldı", exc.user_message, "warning")
         min_amount = max_amount = None
     return TransactionFilter(
         start_date=start,

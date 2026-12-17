@@ -46,6 +46,11 @@ def test_update_and_kind_change_rules(memory_repo: MemoryRepository) -> None:
         "giyim", name="Giyim", color="#F15BB5", icon="👕", kind=TransactionKind.INCOME
     )
     assert changed.kind is TransactionKind.INCOME
+    # "Diğer" kategorileri kullanılmasa bile tür değiştiremez (içe aktarma onlara düşer).
+    with pytest.raises(ValidationError, match="'Diğer'"):
+        service.update(
+            "diger", name="Diğer", color="#8E8A82", icon="x", kind=TransactionKind.INCOME
+        )
     with pytest.raises(ValidationError, match="zaten var"):
         service.update("saglik", name="ulaşım", color="#E63946", icon="💊")
 

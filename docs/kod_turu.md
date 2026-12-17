@@ -30,7 +30,8 @@ anlatır.
 | `exceptions.py` | `ParaPusulaError` ve alt sınıfları; her birinin Türkçe `user_message` alanı var. |
 | `enums.py` | `TransactionKind` (gelir/gider), `PaymentMethod`, `TransactionSource`, `Frequency`; her birinin Türkçe `.label` alanı var. |
 | `validation.py` | Ortak doğrulama fonksiyonları (`validate_amount`, `ensure_not_future`…) ve bütün verinin tutarlılık kontrolü (`validate_app_data`). |
-| `models.py` | `Category`, `Transaction`, `RecurringRule`, `Goal`, `GoalContribution`, `CategorizationRule`. Her biri `__post_init__` içinde kendini doğrular ve `to_dict`/`from_dict` ile JSON'a dönüşür. |
+| `models.py` | `Category`, `Transaction`, `CategorizationRule`. Her biri `__post_init__` içinde kendini doğrular ve `to_dict`/`from_dict` ile JSON'a dönüşür. `plans.py`'deki modelleri de yeniden dışa aktarır; bu yüzden bütün modeller `from parapusula.models import …` ile alınır. |
+| `plans.py` | Geleceğe dönük modeller: `RecurringRule`, `Goal`, `GoalContribution` (`models.py` 300 satırı aşmasın diye ayrıldı). |
 | `app_data.py` | `AppData`: bütün verinin kökü. Ayrıca `Settings` ve `CpiData`. |
 | `defaults.py` | Varsayılan 18 kategori (renk ve simgeleriyle) ve önerilen anahtar kelime kuralları. |
 | `logging_setup.py` | `logs/app.log`, boyutla dönen (`RotatingFileHandler`) günlük. |
@@ -230,8 +231,9 @@ bağlama eklenmelidir.
 **3. Yeni bir dosya açtıysan** `parapusula/insights/rules/__init__.py` içinde
 içe aktar. Böylece modül yüklenir ve dekoratör kuralı kaydeder.
 
-**4. Test yaz** (`tests/test_insights.py`): biri tetiklenen, biri
-tetiklenmeyen iki durum.
+**4. Test yaz** (`tests/test_insights.py` ya da `tests/test_insights_rules_9_15.py`;
+ortak bağlam kurucu `tests/insight_support.py` içindeki `ctx()`): biri
+tetiklenen, biri tetiklenmeyen iki durum.
 
 **5. Bitti.** Motora, arayüze ya da başka bir koda dokunmak gerekmez. Kural
 Öneriler sayfasında ve (önceliği yeterince yüksekse) Özet sayfasında görünür.
@@ -247,8 +249,9 @@ tetiklenmeyen iki durum.
 | `test_*_service.py` | Servislerin iş kuralları |
 | `test_analysis.py`, `test_forecast.py`, `test_anomaly.py`, `test_inflation.py` | Formüller |
 | `test_importer.py` | Kodlama/ayırıcı algılama, Türkçe tutarlar, borç/alacak, mükerrerler, kural önceliği |
-| `test_insights.py`, `test_insight_engine.py` | Her kural için tetiklenen ve tetiklenmeyen durum; motorun sıralama ve tekrar eleme davranışı |
-| `test_demo.py` | Aynı seed → aynı veri; yerleştirilen anomaliler yakalanıyor; en az 6 öneri |
+| `test_insights.py`, `test_insights_rules_9_15.py`, `test_insight_engine.py` | Her kural için tetiklenen ve tetiklenmeyen durum (kurallar 1-8 ve 9-15); motorun sıralama ve tekrar eleme davranışı |
+| `test_demo.py` | Aynı seed → aynı veri; yerleştirilen anomaliler yakalanıyor; en az 6 öneri; betik Windows'un tek baytlı konsol kodlamasında da çökmüyor |
 | `test_ui_smoke.py` | Her sayfa demo verisiyle ve boş veriyle hatasız açılıyor |
+| `test_ui_flows.py` | Düğme ve formlarla uçtan uca akışlar: bütçe kopyalama, hedef ve katkı ekleme, onaylı silme, onaylı demo yükleme, iki aşamalı sıfırlama, kategori ekleme, uyarı eşiği |
 
 Çalıştırmak için: `pytest`. Belirli bir dosya için: `pytest tests/test_money.py -q`.

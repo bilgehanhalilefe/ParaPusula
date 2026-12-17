@@ -100,5 +100,5 @@ onay verir; otomatik güncelleme isteğe bağlı olur.
 | Fiş fotoğrafı | OCR ile fişten tutar ve işyeri okuma; içe aktarma hattına yeni bir okuyucu |
 | Paylaşılan harcamalar | Ev arkadaşlarıyla bölünen faturalar için "borç/alacak" takibi |
 | Daha zengin tahmin | Mevsimsellik (dönem başı kitap masrafı, yaz tatili) için geçen yılın aynı ayını da hesaba katmak |
-| Erişilebilirlik | Renk körlüğü için bütçe çubuklarında renge ek olarak desen (aşım şimdiden "X aşıldı" metniyle de yazılıyor); ekran okuyucu etiketleri |
+| Erişilebilirlik | Bütçe çubuklarında renge ek olarak desen (aşım şimdiden "X aşıldı" metniyle, öneri dereceleri simgeyle de belirtiliyor); grafikler için ekran okuyucu etiketleri |
 | Dışa aktarma | Aylık raporu PDF olarak indirme |

@@ -24,6 +24,7 @@ class RealSpendingChangeRule(InsightRule):
     description = "Reel harcama değişimi"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Son iki tam ayın giderini TÜFE ile düzelterek karşılaştırır."""
         last = previous_month(context.month) if context.is_current_month else context.month
         first = previous_month(last)
         nominal = {

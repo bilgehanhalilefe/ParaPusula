@@ -11,7 +11,7 @@ flowchart TD
     SVC["parapusula/services/ — iş kuralları<br/>(TransactionService, BudgetService, ImportService…)"]
     INS["parapusula/insights/ — öneri motoru<br/>(InsightEngine, 15 kural)"]
     STO["parapusula/storage/ — kalıcılık<br/>(Repository, JsonRepository, MemoryRepository)"]
-    MOD["parapusula/models.py, app_data.py — veri modelleri"]
+    MOD["parapusula/models.py, plans.py, app_data.py — veri modelleri"]
     UTL["parapusula/utils/ — money, dates, text"]
 
     UI --> SVC

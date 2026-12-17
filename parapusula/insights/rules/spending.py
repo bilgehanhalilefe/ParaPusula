@@ -29,6 +29,7 @@ class CategoryIncreaseRule(InsightRule):
     description = "Kategoride anlamlı harcama artışı"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Her kategorinin bu ayki giderini karşılaştırma dönemiyle kıyaslar."""
         total_expense = context.summary.expense
         insights: list[Insight] = []
         for category_id, current in context.expense_by_category.items():
@@ -62,12 +63,13 @@ class CategoryIncreaseRule(InsightRule):
 
 @register_rule
 class CategoryDecreaseRule(InsightRule):
-    """Düşüş ≥ %25 ve düşüş tutarı ≥ geçen ayın toplam giderinin %3'ü ise tebrik eder."""
+    """Düşüş ≥ %25 ve düşüş tutarı ≥ geçen ayın toplam giderinin %3'ü ise olumlu not düşer."""
 
     rule_id = "category_decrease"
     description = "Kategoride anlamlı harcama düşüşü"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Her kategoride karşılaştırma dönemine göre anlamlı düşüş arar."""
         previous_total = context.previous_summary.expense
         insights: list[Insight] = []
         for category_id, previous in context.previous_expense_by_category.items():
@@ -107,6 +109,7 @@ class LargestExpenseRule(InsightRule):
     description = "Ayın en büyük harcaması"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Ayın düzenli olmayan giderleri arasından en büyüğünü seçer."""
         frame = context.month_frame
         variable = frame[(frame["kind"] == "expense") & (~frame["is_recurring"])]
         if variable.empty:
@@ -139,6 +142,7 @@ class UnusualSpendingRule(InsightRule):
     description = "Olağandışı harcama"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Bağlamdaki işlem ve kategori-ay anomalilerini içgörüye çevirir."""
         insights: list[Insight] = []
         for anomaly in context.transaction_anomalies[:INSIGHT_MAX_ANOMALIES]:
             name = context.category_name(anomaly.category_id)
@@ -187,6 +191,7 @@ class OtherCategoryShareRule(InsightRule):
     description = "“Diğer” kategorisinin payı yüksek"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Diğer kategorisinin toplam gider içindeki payını hesaplar."""
         total_expense = context.summary.expense
         other = context.expense_by_category.get(OTHER_EXPENSE_CATEGORY_ID, 0)
         if total_expense <= 0 or other <= 0:

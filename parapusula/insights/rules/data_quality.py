@@ -21,6 +21,7 @@ class NoIncomeRule(InsightRule):
     description = "Bu ay hiç gelir girilmemiş"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Seçilen ayda gelir kaydı olup olmadığına bakar."""
         if context.summary.income > 0:
             return []
         if not context.is_current_month and context.summary.expense == 0:

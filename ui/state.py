@@ -16,12 +16,19 @@ from parapusula.config import DATA_FILE
 from parapusula.exceptions import ParaPusulaError
 from parapusula.services.container import ServiceContainer, build_services
 from parapusula.storage.json_repository import JsonRepository
+from ui.components import note
 
 logger = logging.getLogger("parapusula.ui")
 
 _SERVICES_KEY = "services"
 _FLASH_KEY = "flash_messages"
 _FLASH_KINDS = ("success", "info", "warning", "error")
+# Bildirim türü → (not kartı tonu, etiket). Hatalar st.error ile gösterilir.
+_FLASH_TONES = {
+    "success": ("positive", "Kaydedildi"),
+    "info": ("info", "Bilgi"),
+    "warning": ("warning", "Uyarı"),
+}
 
 
 def get_services() -> ServiceContainer:
@@ -61,9 +68,13 @@ def flash(message: str, kind: str = "success") -> None:
 
 
 def show_flash() -> None:
-    """Bekleyen mesajları gösterir ve listeyi temizler."""
+    """Bekleyen mesajları not kartı olarak gösterir ve listeyi temizler."""
     for kind, message in st.session_state.pop(_FLASH_KEY, []):
-        getattr(st, kind)(message)
+        if kind == "error":
+            st.error(message)
+        else:
+            tone, tag = _FLASH_TONES[kind]
+            note(message, tone=tone, tag=tag)
 
 
 @contextmanager

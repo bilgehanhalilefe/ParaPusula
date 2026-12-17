@@ -25,6 +25,11 @@ from parapusula.utils.money import format_amount, format_percent
 from ui.theme import BRICK, INK, MUTED, OCHRE, SAGE, SLATE
 
 LEVEL_COLORS = {BudgetLevel.OK: INK, BudgetLevel.WARNING: OCHRE, BudgetLevel.OVER: BRICK}
+LEVEL_LABELS = {
+    BudgetLevel.OK: "Yolunda",
+    BudgetLevel.WARNING: "Sınıra yakın",
+    BudgetLevel.OVER: "Aşıldı",
+}
 
 # Not kartlarının tonları: (etiket, vurgu rengi, yarı saydam zemin)
 TONES = {
@@ -34,6 +39,25 @@ TONES = {
     "positive": ("İyi haber", SAGE, "rgba(63, 125, 92, 0.09)"),
     "neutral": ("Not", MUTED, "rgba(142, 138, 130, 0.10)"),
 }
+# Not kartlarındaki tek renkli simgeler (16×16, kenar çizgisi kartın vurgu rengini alır).
+_ICON_PATHS = {
+    "critical": '<path d="M8 1.8 15 14H1z"/><path d="M8 6.2v3.6M8 11.6v.4"/>',
+    "warning": '<circle cx="8" cy="8" r="6.5"/><path d="M8 4.6v4.2M8 10.9v.4"/>',
+    "info": '<circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4.4M8 4.8v.4"/>',
+    "positive": '<circle cx="8" cy="8" r="6.5"/><path d="m5 8.2 2 2 4-4.2"/>',
+    "neutral": '<circle cx="8" cy="8" r="6.5"/><path d="M5.2 8h5.6"/>',
+}
+
+
+def tone_icon(tone: str) -> str:
+    """Not tonuna ait küçük çizgi simgeyi SVG olarak döndürür."""
+    return (
+        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" '
+        f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        f"{_ICON_PATHS[tone]}</svg>"
+    )
+
+
 SEVERITY_TONES = {
     Severity.CRITICAL: "critical",
     Severity.WARNING: "warning",
@@ -184,14 +208,14 @@ def budget_bars(statuses: list[BudgetStatus], categories: dict[str, Category]) -
     st.markdown(f'<div class="pp-budget">{"".join(rows)}</div>', unsafe_allow_html=True)
 
 
-def note(title: str, body: str, tone: str = "info", tag: str | None = None) -> None:
-    """Sol kenarı renkli, sade bir not kartı."""
+def note(title: str, body: str = "", tone: str = "info", tag: str | None = None) -> None:
+    """Sol kenarı renkli, simgeli, sade bir not kartı (``body`` boşsa yalnızca başlık)."""
     label, accent, wash = TONES[tone]
+    body_html = f'<div class="pp-note-body">{html.escape(body)}</div>' if body else ""
     st.markdown(
         f'<div class="pp-note" style="--pp-accent:{accent};--pp-wash:{wash}">'
-        f'<div class="pp-note-tag">{html.escape(tag or label)}</div>'
-        f'<div class="pp-note-title">{html.escape(title)}</div>'
-        f'<div class="pp-note-body">{html.escape(body)}</div></div>',
+        f'<div class="pp-note-tag">{tone_icon(tone)}<span>{html.escape(tag or label)}</span></div>'
+        f'<div class="pp-note-title">{html.escape(title)}</div>{body_html}</div>',
         unsafe_allow_html=True,
     )
 
@@ -206,7 +230,7 @@ def system_warnings(services: ServiceContainer, *, include_cpi: bool = True) -> 
     for message in services.repo.warnings:
         note("Veri dosyası", message, "warning")
     if include_cpi and services.inflation.get_cpi().is_sample:
-        st.caption(SAMPLE_CPI_WARNING)
+        note("Örnek TÜFE verisi", SAMPLE_CPI_WARNING, "warning", tag="Örnek veri")
 
 
 # ---------------------------------------------------------------------------
@@ -249,7 +273,7 @@ def confirm_action(
             st.session_state[pending_key] = True
             st.rerun()
         return False
-    st.warning(prompt)
+    note(prompt, tone="critical", tag="Onay gerekiyor")
     yes, no = st.columns(2)
     if yes.button(confirm_label, key=f"{key}_yes", type="primary"):
         st.session_state[pending_key] = False

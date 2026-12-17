@@ -5,6 +5,7 @@ from decimal import Decimal
 import pandas as pd
 import streamlit as st
 
+from parapusula.config import SAMPLE_CPI_WARNING
 from parapusula.models import Category
 from parapusula.services.analysis import (
     category_change_table,
@@ -40,10 +41,11 @@ from ui.components import (
     system_warnings,
 )
 from ui.state import get_services, ui_errors
+from ui.theme import BRICK, SAGE
 
 PERIOD_OPTIONS = {3: "Son 3 ay", 6: "Son 6 ay", 12: "Son 12 ay"}
-UP_STYLE = "color: #E63946; font-weight: 600"
-DOWN_STYLE = "color: #2E7D32; font-weight: 600"
+UP_STYLE = f"color: {BRICK}; font-weight: 600"
+DOWN_STYLE = f"color: {SAGE}; font-weight: 600"
 
 
 def _names(categories: dict[str, Category], ids: pd.Index) -> list[str]:
@@ -168,6 +170,8 @@ def inflation_section(services: ServiceContainer, months: list[str]) -> None:
     if not cpi.values:
         st.caption("TÜFE verisi yok. Ayarlar sayfasından ekleyebilirsin.")
         return
+    if cpi.is_sample:
+        note("Örnek TÜFE verisi", SAMPLE_CPI_WARNING, "warning", tag="Örnek veri")
     # Yarım kalan ay, aylık toplamı henüz eksik olduğu için karşılaştırmaya katılmaz.
     current = month_key(services.today())
     complete = [m for m in months if m < current]

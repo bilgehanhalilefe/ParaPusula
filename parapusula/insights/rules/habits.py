@@ -40,6 +40,7 @@ class SavingsRateChangeRule(InsightRule):
     description = "Tasarruf oranında değişim"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Bu ayın (gerekirse tahmini) tasarruf oranını geçen ayla karşılaştırır."""
         if context.forecast is not None:
             current = safe_ratio(context.forecast.projected_net, context.forecast.projected_income)
             label = "Bu ayki tahmini tasarruf oranın"
@@ -82,6 +83,7 @@ class WeekendSpendingRule(InsightRule):
     description = "Hafta sonu harcaması yüksek"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Hafta sonu ve hafta içi günlük ortalamalarını karşılaştırır."""
         ratio = weekend_ratio(context.weekday_stats)
         if ratio is None or ratio < INSIGHT_WEEKEND_RATIO:
             return []
@@ -123,6 +125,7 @@ class SmallFrequentExpensesRule(InsightRule):
     description = "Küçük ama sık harcamalar"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Her kategoride küçük harcamaların sayısını ve payını hesaplar."""
         frame = context.month_frame
         expenses = frame[(frame["kind"] == "expense") & (~frame["is_recurring"])]
         income = context.summary.income

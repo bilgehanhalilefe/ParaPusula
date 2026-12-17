@@ -19,6 +19,7 @@ class GoalStatusRule(InsightRule):
     description = "Hedef durumu"
 
     def evaluate(self, context: InsightContext) -> list[Insight]:
+        """Her hedef için tamamlandı, yolunda veya geride notu üretir."""
         insights: list[Insight] = []
         for progress in context.goals:
             goal = progress.goal

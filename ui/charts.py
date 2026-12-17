@@ -137,7 +137,7 @@ def budget_chart(statuses: list[BudgetStatus], categories: dict[str, Category]) 
         x=[to_display_float(s.limit) for s in ordered],
         orientation="h",
         name="Limit",
-        marker_color="rgba(141,153,174,0.35)",
+        marker_color="rgba(142,138,130,0.35)",
         customdata=[format_amount(s.limit) for s in ordered],
         hovertemplate="%{y}<br>Limit: %{customdata}<extra></extra>",
     )

@@ -81,7 +81,7 @@ getirebilecek miyim, nereden kısabilirim?"
 - Türkçe dil detayı: değişken kelimelere ek getirmeme ("Ulaşım'e" hatası).
 
 ### 10. Test ve kalite
-- 270'ten fazla test, çekirdek pakette ~%99 satır kapsamı (eşik %85, zorunlu).
+- 280'den fazla test, çekirdek pakette ~%99 satır kapsamı (eşik %85, zorunlu).
 - Her öneri kuralı için tetiklenen ve tetiklenmeyen durum.
 - Demo verisinde yerleştirilen anomalilerin yakalandığını kanıtlayan test.
 - Arayüz duman testleri: 9 sayfa × (demo verisi + boş veri).
@@ -113,8 +113,9 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
 5. Sol menüden **İşlemler**'e geç.
 6. Tür: Gider. Tutar kutusuna **`1.250,50`** yaz (Türkçe biçim). Kategori:
    Eğlence. Açıklama: "Konser". **Kaydet**.
-7. "Kaydedildi" mesajını ve (çıkarsa) bütçe uyarısını göster: "Eğlence
-   bütçesinin %X'i kullanıldı."
+7. "Gider kaydedildi: 1.250,50 ₺" notunu ve (çıkarsa) bütçe uyarısını göster:
+   "Eğlence kategorisinde bu ayın bütçesinin %X kadarı kullanıldı; limite
+   yaklaşıyorsun." (limit aşıldıysa "bütçesi aşıldı" der).
 8. Tutar kutusuna **`abc`** yazıp kaydetmeyi dene → Türkçe hata mesajı.
    "Ham hata ekranı yok, anlaşılır bir mesaj var."
 9. Listede **Filtreler**'i aç, aramaya **`migros`** yaz (büyük/küçük harf ve
@@ -130,7 +131,7 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
 13. **Alışkanlıklar** sekmesi: haftanın günleri grafiği, hafta sonu oranı,
     ısı haritası.
 14. **Olağandışı** sekmesi: 12.500 ₺'lik telefon ekranı ve 1.850 ₺'lik doğum
-    günü yemeği. "Bu kategoride tipik tutar ~250 ₺. Robust z-skoru ile
+    günü yemeği. "Bu kategoride tipik harcama ~250 ₺. Robust z-skoru ile
     yakalandı."
 15. **Enflasyon** sekmesi: nominal ve reel çizgiler, alttaki cümle. "Bu TÜFE
     verisi **örnek**, ekranda da yazıyor. Gerçeğini Ayarlar'dan girebiliyoruz;
@@ -154,14 +155,14 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
     bütün satırlar "Zaten kayıtlı". "Mükerrer kontrolü bu."
 
 **6:15 — Ayarlar ve güvenlik (45 saniye)**
-22. **Ayarlar → Veri**: yedek listesi. "Her kayıttan önce otomatik yedek
+22. **Ayarlar → Veri ve yedekler**: yedek listesi. "Her kayıttan önce otomatik yedek
     alınıyor; birini seçip geri dönebiliyorum."
 23. (Vakit varsa) `data/parapusula.json` dosyasını editörde açıp kuruş
     cinsinden tutarları göster.
 
 **7:00 — Bitiş.**
 
-**Bir şey ters giderse:** Ayarlar → Veri → **Demo verisini yükle** ile her şey
+**Bir şey ters giderse:** Ayarlar → Veri ve yedekler → **Demo verisini yükle** ile her şey
 5 saniyede baştan kurulur (mevcut veri önce yedeklenir).
 
 ---

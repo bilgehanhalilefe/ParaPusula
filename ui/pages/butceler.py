@@ -5,12 +5,22 @@ import streamlit as st
 
 from parapusula.enums import TransactionKind
 from parapusula.exceptions import ValidationError
+from parapusula.models import Category
 from parapusula.services.analysis import category_totals
+from parapusula.services.budget_service import BudgetStatus
 from parapusula.services.container import ServiceContainer
 from parapusula.utils.dates import format_month, month_key
 from parapusula.utils.money import amount_input_text, format_amount, format_percent, parse_amount
 from ui import charts
-from ui.components import available_months, budget_bars, month_select, note, page_header
+from ui.components import (
+    LEVEL_COLORS,
+    LEVEL_LABELS,
+    available_months,
+    category_name,
+    month_select,
+    note,
+    page_header,
+)
 from ui.state import flash, get_services, show_flash, ui_errors
 
 LIMIT_COLUMN = "Aylık limit (₺)"
@@ -77,6 +87,26 @@ def limit_editor(services: ServiceContainer, month: str) -> None:
             st.rerun()
 
 
+def comparison_table(statuses: list[BudgetStatus], categories: dict[str, Category]) -> None:
+    """Limit, harcanan, kalan ve kullanım yüzdesi tablosu; durum sütunu renkli."""
+    ordered = sorted(statuses, key=lambda s: s.ratio, reverse=True)
+    table = pd.DataFrame(
+        {
+            "Kategori": [category_name(categories, s.category_id) for s in ordered],
+            "Limit": [format_amount(s.limit) for s in ordered],
+            "Harcanan": [format_amount(s.spent) for s in ordered],
+            "Kalan": [format_amount(s.remaining) for s in ordered],
+            "Kullanım": [format_percent(s.ratio) for s in ordered],
+            "Durum": [LEVEL_LABELS[s.level] for s in ordered],
+        }
+    )
+    colors = {LEVEL_LABELS[level]: color for level, color in LEVEL_COLORS.items()}
+    styled = table.style.map(
+        lambda value: f"color: {colors[value]}; font-weight: 600", subset=["Durum"]
+    )
+    st.dataframe(styled, hide_index=True)
+
+
 def comparison(services: ServiceContainer, month: str) -> None:
     """Limit ve gerçekleşen harcama karşılaştırması."""
     categories = services.categories.category_map()
@@ -105,8 +135,8 @@ def comparison(services: ServiceContainer, month: str) -> None:
     if not statuses:
         st.caption("Bu ay için tanımlı limit yok.")
         return
+    comparison_table(statuses, categories)
     st.plotly_chart(charts.budget_chart(statuses, categories), key="budget_chart")
-    budget_bars(statuses, categories)
     st.caption(
         f"Yeşil: eşiğin altında · sarı: limitin %{int(services.budgets.warning_ratio * 100)}'i ile "
         "%100'ü arası · kırmızı: limit aşıldı. Eşiği Ayarlar'dan değiştirebilirsin."

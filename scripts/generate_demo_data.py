@@ -38,12 +38,28 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _safe_console() -> None:
+    """Konsol karakter basamazsa betiğin çökmesini önler.
+
+    Windows'ta çıktı bir dosyaya ya da başka bir programa yönlendirildiğinde
+    cp1254 gibi tek baytlı bir kodlama kullanılır; "₺" bu kodlamada yoktur.
+    Basılamayan karakterler "?" ile değiştirilir, veri dosyası etkilenmez.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Betiğin giriş noktası; başarıda 0, hatada 1 döner."""
+    _safe_console()
     args = parse_args(argv)
     setup_logging()
     if args.tufe_ornek:
-        SAMPLE_CPI_FILE.write_text(dump_json(build_sample_cpi().to_dict()), encoding="utf-8")
+        SAMPLE_CPI_FILE.write_text(
+            dump_json(build_sample_cpi().to_dict()), encoding="utf-8", newline="\n"
+        )
         print(f"Örnek TÜFE dosyası yazıldı: {SAMPLE_CPI_FILE}")
     repo = JsonRepository(data_file=args.data_file)
     had_data = repo.data_file.exists()
@@ -53,11 +69,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Hata: {exc.user_message}", file=sys.stderr)
         return 1
     if had_data:
-        print("Mevcut veri yedeklendi (data/backups/).")
+        print(f"Mevcut veri yedeklendi: {repo.backup_dir}")
     print(
         f"Demo verisi hazır: {len(data.transactions)} işlem, "
-        f"{len(data.recurring_rules)} düzenli işlem, {len(data.goals)} hedef → {repo.data_file}"
+        f"{len(data.recurring_rules)} düzenli işlem, {len(data.goals)} hedef."
     )
+    print(f"Dosya: {repo.data_file}")
     return 0
 
 

@@ -61,8 +61,9 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 }
 .pp-note-tag {
   font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--pp-accent);
+  color: var(--pp-accent); display: flex; align-items: center; gap: 0.35rem;
 }
+.pp-note-tag svg { width: 0.95rem; height: 0.95rem; flex: none; }
 .pp-note-title { font-weight: 600; margin: 0.1rem 0 0.15rem; }
 .pp-note-body { font-size: 0.9rem; opacity: 0.85; line-height: 1.45; }
 

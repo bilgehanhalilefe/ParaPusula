@@ -45,6 +45,7 @@ def _summary_text(progress: GoalProgress) -> str:
     if progress.status is GoalStatus.COMPLETED:
         return f"{format_amount(goal.target_amount)} biriktirildi, hedef tamam."
     lines = [
+        f"Kalan {format_amount(progress.remaining)}.",
         f"Hedefe {progress.months_left} ay var; yetişmek için ayda "
         f"{format_amount(progress.required_monthly)} ayırman gerekiyor.",
         f"Son üç ayda ayda ortalama {format_amount(progress.recent_monthly_rate)} ayırdın.",

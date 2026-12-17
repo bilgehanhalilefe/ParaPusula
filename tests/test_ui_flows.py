@@ -1,0 +1,133 @@
+"""Arayüz akış testleri: düğmelere basıp formları doldurarak uçtan uca senaryolar.
+
+Duman testleri sayfaların açıldığını gösterir; buradaki testler ise kullanıcının
+yaptığı işlemlerin (onaylı silme, demo yükleme, iki aşamalı sıfırlama, form
+gönderme) veriye doğru yansıdığını kontrol eder.
+"""
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import Button, TextInput
+
+from parapusula.utils.dates import month_key
+from tests.ui_support import TODAY, assert_clean, make_services, redirect_file_logging, run_app
+
+
+@pytest.fixture(autouse=True)
+def _no_file_logging(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    redirect_file_logging(monkeypatch, tmp_path)
+
+
+def _button(app: AppTest, label: str, form: str | None = None) -> Button:
+    """Etikete (ve istenirse forma) göre düğmeyi bulur."""
+    matches = [b for b in app.button if b.label == label and (form is None or b.form_id == form)]
+    assert matches, f"'{label}' düğmesi bulunamadı"
+    return matches[0]
+
+
+def _text_input(app: AppTest, label: str, form: str) -> TextInput:
+    matches = [w for w in app.text_input if w.label == label and w.form_id == form]
+    assert matches, f"'{label}' alanı bulunamadı"
+    return matches[0]
+
+
+def test_copy_previous_month_budget() -> None:
+    services = make_services(with_demo=True)
+    current = month_key(TODAY)
+    assert current not in services.repo.get_data().budgets  # demo bütçesi devralınıyor
+    app = run_app(services, "ui/pages/butceler.py")
+    _button(app, "Geçen ayın bütçesini kopyala").click().run()
+    assert_clean(app)
+    assert current in services.repo.get_data().budgets
+
+
+def test_generate_due_recurring_button_is_idempotent() -> None:
+    services = make_services(with_demo=True)
+    app = run_app(services, "ui/pages/duzenli_islemler.py")
+    before = len(services.repo.get_data().transactions)
+    _button(app, "Vadesi gelenleri şimdi oluştur").click().run()
+    assert_clean(app)
+    # Açılışta vadesi gelenler zaten oluşturulduğu için ikinci kez hiçbir şey eklenmez.
+    assert len(services.repo.get_data().transactions) == before
+
+
+def test_add_goal_and_contribution() -> None:
+    services = make_services(with_demo=True)
+    app = run_app(services, "ui/pages/hedefler.py")
+    _text_input(app, "Hedef adı", "new_goal").input("Yaz tatili")
+    _text_input(app, "Hedef tutar (₺)", "new_goal").input("12.500")
+    _button(app, "Hedefi ekle").click().run()
+    assert_clean(app)
+    goal = next(g for g in services.repo.get_data().goals if g.name == "Yaz tatili")
+    assert goal.target_amount == 1_250_000
+
+    _text_input(app, "Tutar (₺)", f"contribution_{goal.id}").input("750,50")
+    _button(app, "Katkıyı kaydet", f"contribution_{goal.id}").click().run()
+    assert_clean(app)
+    assert services.goals.get(goal.id).saved_amount == 75_050
+
+
+def test_delete_goal_asks_for_confirmation() -> None:
+    services = make_services(with_demo=True)
+    goal = services.repo.get_data().goals[0]
+    app = run_app(services, "ui/pages/hedefler.py")
+
+    app.button(key=f"delete_goal_{goal.id}_ask").click().run()
+    assert any(g.id == goal.id for g in services.repo.get_data().goals)  # henüz silinmedi
+    app.button(key=f"delete_goal_{goal.id}_no").click().run()  # vazgeç
+    assert any(g.id == goal.id for g in services.repo.get_data().goals)
+
+    app.button(key=f"delete_goal_{goal.id}_ask").click().run()
+    app.button(key=f"delete_goal_{goal.id}_yes").click().run()
+    assert_clean(app)
+    assert all(g.id != goal.id for g in services.repo.get_data().goals)
+
+
+def test_settings_demo_load_requires_confirmation() -> None:
+    services = make_services(with_demo=False)
+    app = run_app(services, "ui/pages/ayarlar.py")
+    app.button(key="load_demo_ask").click().run()
+    assert not services.repo.get_data().transactions  # onay olmadan yüklenmez
+    app.button(key="load_demo_yes").click().run()
+    assert_clean(app)
+    assert services.repo.get_data().transactions
+    assert services.repo.load_cpi().is_sample
+
+
+def test_reset_needs_checkbox_and_confirmation() -> None:
+    services = make_services(with_demo=True)
+    app = run_app(services, "ui/pages/ayarlar.py")
+    keys = {b.key for b in app.button}
+    assert "reset_data_ask" not in keys  # kutu işaretlenmeden düğme görünmez
+
+    app.checkbox(key="reset_understood").check().run()
+    app.button(key="reset_data_ask").click().run()
+    assert services.repo.get_data().transactions  # ikinci onay bekleniyor
+    app.button(key="reset_data_yes").click().run()
+    assert_clean(app)
+    data = services.repo.get_data()
+    assert not data.transactions
+    assert data.categories  # varsayılan kategoriler geri gelir
+
+
+def test_add_category_with_icon_and_color() -> None:
+    services = make_services(with_demo=False)
+    app = run_app(services, "ui/pages/ayarlar.py")
+    _text_input(app, "Ad", "new_category").input("Spor salonu")
+    _text_input(app, "Simge", "new_category").input("S")
+    _button(app, "Ekle", "new_category").click().run()
+    assert_clean(app)
+    category = next(c for c in services.repo.get_data().categories if c.name == "Spor salonu")
+    assert category.icon == "S"
+    assert category.color.startswith("#")
+
+
+def test_warning_ratio_setting() -> None:
+    services = make_services(with_demo=True)
+    app = run_app(services, "ui/pages/ayarlar.py")
+    app.slider[0].set_value(70)
+    _button(app, "Kaydet", "general_settings").click().run()
+    assert_clean(app)
+    assert services.budgets.warning_ratio * 100 == 70

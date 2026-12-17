@@ -1,7 +1,9 @@
 # Uygulama
 streamlit==1.68.0
 pandas==3.1.2
-numpy==2.5.5
+# numpy 2.5 Python 3.12 ister; 3.11 için 3.11 tekerleği olan son sürüm (2.4.6) kurulur.
+numpy==2.5.5; python_version >= "3.12"
+numpy==2.4.6; python_version < "3.12"
 plotly==7.2.0
 openpyxl==3.1.5
 

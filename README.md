@@ -1,4 +1,4 @@
-# 🧭 ParaPusula
+# ParaPusula
 
 Kısıtlı bütçeyle yaşayan üniversite öğrencileri için bütçe takip ve analiz
 uygulaması. Python ve Streamlit ile yazıldı; veriler bilgisayarda yerel bir
@@ -18,12 +18,12 @@ ParaPusula üç soruya cevap verir:
 | Alan | Neler var |
 |---|---|
 | İşlemler | Ekleme, düzenleme, silme (onaylı); tarih, tür, kategori, ödeme yöntemi, tutar aralığı ve açıklama filtreleri (Türkçe karakterlere duyarsız arama); filtrelenen satırların toplamı; CSV dışa aktarma |
-| Bütçeler | Kategori bazlı aylık limitler, önceki aydan otomatik devralma, "geçen ayı kopyala", yeşil/sarı/kırmızı ilerleme çubukları, bütçe/gelir oranı |
-| Düzenli işlemler | Aylık, haftalık, yıllık kurallar; vadesi gelenler uygulama açılışında otomatik ve **tekrarsız** oluşturulur; sabit gider yükü |
-| Hedefler | Birikim hedefleri, katkılar, gereken aylık tutar, son 3 ayın hızına göre tahmini bitiş tarihi |
+| Bütçeler | Kategori bazlı aylık limitler, önceki aydan otomatik devralma, "geçen ayı kopyala", limit/harcanan/kalan/yüzde tablosu ve yatay çubuk grafik, Özet'te yeşil/sarı/kırmızı ilerleme çubukları, bütçe/gelir oranı |
+| Düzenli ödemeler | Aylık, haftalık, yıllık kurallar; vadesi gelenler uygulama açılışında otomatik ve **tekrarsız** oluşturulur; sabit gider yükü |
+| Hedefler | Birikim hedefleri, katkılar, kalan tutar, gereken aylık tutar, son 3 ayın hızına göre tahmini bitiş tarihi |
 | Analiz | Kategori dağılımı, aylık trend, kategori × ay tablosu ve değişim, haftanın günleri, ısı haritası, en büyük 10 harcama, tasarruf oranı, gelecek ay tahmini, enflasyona göre reel harcama, olağandışı harcamalar |
 | Öneriler | 15 kurallı öneri motoru (bütçe aşımı, ay sonu açığı, olağandışı harcama, hafta sonu harcaması, küçük ama sık harcamalar, hedef durumu…) |
-| İçe aktarma | CSV ve XLSX ekstre; kodlama ve ayırıcı algılama; sütun eşleme; anahtar kelime kurallarıyla otomatik kategori; mükerrer satırların atlanması; düzeltmeden kural oluşturma |
+| Ekstre yükle | CSV ve XLSX ekstre; kodlama ve ayırıcı algılama; sütun eşleme; anahtar kelime kurallarıyla otomatik kategori; mükerrer satırların atlanması; düzeltmeden kural oluşturma |
 | Güvenlik | Atomik dosya yazma, her kayıttan önce zaman damgalı yedek (son 10), bozuk dosyada en yeni yedekten otomatik kurtarma, şema sürümü ve göç zinciri |
 
 > **Hedef katkıları işlem değildir.** Bir hedefe katkı eklemek, işlem listesine
@@ -45,7 +45,9 @@ Sunumdan önce demo verisiyle aşağıdaki ekran görüntülerini alıp
 
 ## Kurulum
 
-Gereksinim: **Python 3.11 veya üstü** (3.12 ile geliştirildi ve test edildi).
+Gereksinim: **Python 3.11 veya üstü** (3.12 ile geliştirildi; temiz kurulum 3.11 ve
+3.12'de denendi). numpy 2.5 Python 3.12 istediği için `requirements.txt` 3.11'de
+otomatik olarak numpy 2.4.6'yı seçer.
 
 ### Windows (PowerShell)
 
@@ -97,7 +99,7 @@ python scripts/generate_demo_data.py --months 6 --seed 42
 | `--tufe-ornek` | Örnek TÜFE dosyasını `sample_data/tufe_ornek.json` olarak yeniden üretir |
 
 Mevcut veri varsa üzerine yazılmadan önce `data/backups/` klasörüne yedeklenir.
-Aynı işlem uygulamada **Ayarlar → Veri → Demo verisini yükle** ile de yapılabilir.
+Aynı işlem uygulamada **Ayarlar → Veri ve yedekler → Demo verisini yükle** ile de yapılabilir.
 
 Demoya bilinçli olarak yerleştirilmiş durumlar:
 
@@ -116,7 +118,7 @@ Demoya bilinçli olarak yerleştirilmiş durumlar:
 ## Testler ve kod kalitesi
 
 ```bash
-pytest          # 270+ test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
+pytest          # 280+ test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
 ruff check .    # lint
 ruff format .   # biçimlendirme
 ```
@@ -125,7 +127,9 @@ Testler gerçek `data/` klasörüne dokunmaz: depolama testleri `tmp_path`,
 arayüz duman testleri bellek içi repository kullanır. Kapsam eşiği
 `pyproject.toml` içinde `--cov-fail-under=85` ile zorunludur. Arayüz
 (`ui/`) kapsam hesabının dışındadır ama her sayfa `tests/test_ui_smoke.py`
-içinde demo verisiyle ve boş veriyle Streamlit `AppTest` aracılığıyla açılır.
+içinde demo verisiyle ve boş veriyle Streamlit `AppTest` aracılığıyla açılır;
+`tests/test_ui_flows.py` ise düğmelere basıp formları doldurarak onaylı silme,
+demo yükleme ve sıfırlama gibi akışları uçtan uca dener.
 
 ## Klasör yapısı
 
@@ -136,6 +140,7 @@ ParaPusula/
 │   ├── config.py               # Yollar, sınırlar ve bütün eşik değerleri
 │   ├── exceptions.py           # Özel hata sınıfları (Türkçe kullanıcı mesajlı)
 │   ├── enums.py, models.py     # Veri modelleri ve doğrulama
+│   ├── plans.py                # Düzenli işlem ve hedef modelleri
 │   ├── app_data.py             # Bütün uygulama verisi (AppData) ve ayarlar
 │   ├── defaults.py             # Varsayılan kategoriler ve önerilen kurallar
 │   ├── validation.py           # Ortak doğrulama fonksiyonları

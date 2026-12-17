@@ -11,7 +11,7 @@ from parapusula.services.analysis import category_totals, monthly_summary
 from parapusula.services.container import ServiceContainer
 from parapusula.services.forecast import month_end_forecast
 from parapusula.utils.dates import format_date, format_date_long, month_key, previous_month
-from parapusula.utils.money import format_amount
+from parapusula.utils.money import format_amount, round_to_kurus
 from ui import charts
 from ui.components import (
     available_months,
@@ -67,25 +67,31 @@ def forecast_card(services: ServiceContainer) -> None:
     )
     net = forecast.projected_net
     with st.container(border=True):
-        st.markdown(
-            f'<div class="pp-figure-label">Ay sonu tahmini</div>'
+        net_col, expense_col = st.columns(2)
+        net_col.markdown(
+            f'<div class="pp-figure-label">Tahmini net</div>'
             f'<div class="pp-figure {"neg" if net < 0 else "pos"}">'
             f"{format_amount(net, signed=True)}</div>",
             unsafe_allow_html=True,
         )
+        expense_col.markdown(
+            f'<div class="pp-figure-label">Tahmini toplam gider</div>'
+            f'<div class="pp-figure">{format_amount(forecast.projected_expense)}</div>',
+            unsafe_allow_html=True,
+        )
         if net < 0:
-            st.write(f"Bu hızla giderse ayı **{format_amount(-net)}** açıkla kapatacaksın.")
+            st.write(f"Bu hızla ay sonunu **{format_amount(-net)}** açıkla kapatacaksın.")
         else:
-            st.write(f"Bu hızla giderse ayı **{format_amount(net)}** artıyla kapatacaksın.")
+            st.write(f"Bu hızla ay sonunu **{format_amount(net)}** artıyla kapatacaksın.")
         basis = (
             "son üç ayın ortalaması (ayın ilk günleri)"
             if forecast.used_fallback
             else "bu ayki harcama hızın"
         )
         st.caption(
-            f"Tahmini gider {format_amount(forecast.projected_expense)}. Günlük "
-            f"{format_amount(int(forecast.daily_rate))} ({basis}), {forecast.remaining_days} gün "
-            f"kaldı; düzenli ödemeler {format_amount(forecast.recurring_expense)}."
+            f"Günlük değişken harcama {format_amount(round_to_kurus(forecast.daily_rate))} "
+            f"({basis}), {forecast.remaining_days} gün kaldı; bu ayın düzenli ödemeleri "
+            f"{format_amount(forecast.recurring_expense)}."
         )
 
 
