@@ -69,13 +69,13 @@ def forecast_card(services: ServiceContainer) -> None:
     with st.container(border=True):
         net_col, expense_col = st.columns(2)
         net_col.markdown(
-            f'<div class="pp-figure-label">Tahmini net</div>'
+            f'<div class="pp-figure-label" lang="tr">Tahmini net</div>'
             f'<div class="pp-figure {"neg" if net < 0 else "pos"}">'
             f"{format_amount(net, signed=True)}</div>",
             unsafe_allow_html=True,
         )
         expense_col.markdown(
-            f'<div class="pp-figure-label">Tahmini toplam gider</div>'
+            f'<div class="pp-figure-label" lang="tr">Tahmini toplam gider</div>'
             f'<div class="pp-figure">{format_amount(forecast.projected_expense)}</div>',
             unsafe_allow_html=True,
         )

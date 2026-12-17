@@ -34,10 +34,13 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
 /* --- metrik kartları ------------------------------------------------- */
 [data-testid="stMetric"] { padding: 0.9rem 1rem 0.8rem; }
-[data-testid="stMetricLabel"] p {
-  font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75;
-}
+/* Etiketler büyük harfe çevrilmez: tarayıcı sayfayı İngilizce sandığından
+   "Gelir" → "GELIR" olurdu. Kendi etiketlerimizde lang="tr" ile çözülüyor. */
+[data-testid="stMetricLabel"] p { font-size: 0.8rem; letter-spacing: 0.02em; opacity: 0.75; }
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
+[data-testid="stMetricValue"] > div {
+  font-size: clamp(1.25rem, 1.9vw, 1.85rem); overflow: visible; text-overflow: clip;
+}
 
 /* --- bütçe çubukları ------------------------------------------------- */
 .pp-budget { display: flex; flex-direction: column; gap: 0.85rem; margin: 0.3rem 0 1rem; }
@@ -68,7 +71,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .pp-note-body { font-size: 0.9rem; opacity: 0.85; line-height: 1.45; }
 
 /* --- büyük sayı (ay sonu tahmini) ------------------------------------ */
-.pp-figure { font-family: Fraunces, serif; font-size: 2.1rem; font-weight: 600;
+.pp-figure { font-family: Fraunces, serif; font-size: clamp(1.35rem, 2.1vw, 2rem);
+  font-weight: 600; white-space: nowrap;
   line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pp-figure.neg { color: #B5534B; }
 .pp-figure.pos { color: #3F7D5C; }

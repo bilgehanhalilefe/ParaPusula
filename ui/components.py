@@ -72,7 +72,9 @@ SEVERITY_TONES = {
 def page_header(title: str, kicker: str | None = None, lead: str | None = None) -> None:
     """Sayfa başlığı: üstte küçük bir bağlam etiketi, altta kısa açıklama."""
     if kicker:
-        st.markdown(f'<div class="pp-kicker">{html.escape(kicker)}</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="pp-kicker" lang="tr">{html.escape(kicker)}</div>', unsafe_allow_html=True
+        )
     st.title(title)
     if lead:
         st.markdown(f'<p class="pp-lead">{html.escape(lead)}</p>', unsafe_allow_html=True)
@@ -120,13 +122,13 @@ def kind_selector(key: str, label: str = "Tür") -> TransactionKind:
 # ---------------------------------------------------------------------------
 # Kartlar, çubuklar, notlar
 # ---------------------------------------------------------------------------
-def _delta_text(current: int, previous: int, comparison: str) -> str | None:
+def _delta_text(current: int, previous: int) -> str | None:
     change = compute_change(current, previous)
     if change.is_new:
         return "yeni"
     if change.ratio is None:
         return None
-    return f"{format_percent(change.ratio, signed=True)} {comparison}"
+    return format_percent(change.ratio, signed=True)
 
 
 def summary_cards(
@@ -141,20 +143,20 @@ def summary_cards(
     columns[0].metric(
         "Gelir",
         format_amount(summary.income),
-        _delta_text(summary.income, previous.income, comparison),
+        _delta_text(summary.income, previous.income),
         border=True,
     )
     columns[1].metric(
         "Gider",
         format_amount(summary.expense),
-        _delta_text(summary.expense, previous.expense, comparison),
+        _delta_text(summary.expense, previous.expense),
         delta_color="inverse",
         border=True,
     )
     columns[2].metric(
         "Kalan",
         format_amount(summary.net, signed=True),
-        f"{format_amount(summary.net - previous.net, signed=True)} {comparison}",
+        format_amount(summary.net - previous.net, signed=True),
         border=True,
     )
     rate, previous_rate = summary.savings_rate, previous.savings_rate
@@ -162,7 +164,7 @@ def summary_cards(
     if rate is not None and previous_rate is not None:
         points = (rate - previous_rate) * 100
         sign = "+" if points >= 0 else "-"
-        delta = f"{sign}{abs(points):.1f} puan {comparison}".replace(".", ",")
+        delta = f"{sign}{abs(points):.1f} puan".replace(".", ",")
     columns[3].metric(
         "Tasarruf oranı",
         format_percent(rate) if rate is not None else "—",
@@ -170,6 +172,7 @@ def summary_cards(
         border=True,
         help="Kalan / gelir. O ay gelir yoksa hesaplanamaz.",
     )
+    st.caption(f"Kartlardaki değişimler {comparison}.")
 
 
 def budget_bars(statuses: list[BudgetStatus], categories: dict[str, Category]) -> None:
@@ -214,7 +217,8 @@ def note(title: str, body: str = "", tone: str = "info", tag: str | None = None)
     body_html = f'<div class="pp-note-body">{html.escape(body)}</div>' if body else ""
     st.markdown(
         f'<div class="pp-note" style="--pp-accent:{accent};--pp-wash:{wash}">'
-        f'<div class="pp-note-tag">{tone_icon(tone)}<span>{html.escape(tag or label)}</span></div>'
+        f'<div class="pp-note-tag" lang="tr">{tone_icon(tone)}'
+        f"<span>{html.escape(tag or label)}</span></div>"
         f'<div class="pp-note-title">{html.escape(title)}</div>{body_html}</div>',
         unsafe_allow_html=True,
     )
