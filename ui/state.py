@@ -12,10 +12,14 @@ from contextlib import contextmanager
 
 import streamlit as st
 
-from parapusula.config import DATA_FILE
+from parapusula.config import DATA_FILE, is_public_demo
+from parapusula.demo import generate_demo_data
+from parapusula.demo.sample_cpi import build_sample_cpi
 from parapusula.exceptions import ParaPusulaError
 from parapusula.services.container import ServiceContainer, build_services
+from parapusula.storage.base import Repository
 from parapusula.storage.json_repository import JsonRepository
+from parapusula.storage.memory_repository import MemoryRepository
 from ui.components import note
 
 logger = logging.getLogger("parapusula.ui")
@@ -31,10 +35,22 @@ _FLASH_TONES = {
 }
 
 
+def build_repository() -> Repository:
+    """Oturumun repository'si: yerelde JSON dosyası, herkese açık denemede bellek.
+
+    Herkese açık deneme modunda bütün ziyaretçiler tek bir dosyayı paylaşsaydı
+    biri "Tüm veriyi sıfırla"ya bastığında herkesin verisi giderdi. Bu yüzden
+    her oturum, Ayşe'nin demo verisiyle dolu ayrı bir bellek içi kopya alır.
+    """
+    if is_public_demo():
+        return MemoryRepository(generate_demo_data(), build_sample_cpi())
+    return JsonRepository(data_file=DATA_FILE)
+
+
 def get_services() -> ServiceContainer:
     """Oturumun servislerini verir; ilk çağrıda kurar ve vadesi gelen düzenli işlemleri üretir."""
     if _SERVICES_KEY not in st.session_state:
-        repo = JsonRepository(data_file=DATA_FILE)
+        repo = build_repository()
         services = build_services(repo)
         repo.get_data()
         try:

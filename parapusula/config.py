@@ -24,6 +24,26 @@ SAMPLE_DATA_DIR: Path = PROJECT_ROOT / "sample_data"
 SAMPLE_CPI_FILE: Path = SAMPLE_DATA_DIR / "tufe_ornek.json"
 
 # ---------------------------------------------------------------------------
+# Herkese açık deneme modu
+# ---------------------------------------------------------------------------
+PUBLIC_DEMO_ENV: str = "PARAPUSULA_PUBLIC_DEMO"
+_TRUE_VALUES = frozenset({"1", "true", "yes", "evet", "on"})
+
+
+def is_public_demo() -> bool:
+    """Herkese açık deneme modu açık mı?
+
+    ``PARAPUSULA_PUBLIC_DEMO=1`` ortam değişkeniyle açılır (Streamlit Community
+    Cloud'da "Secrets" bölümüne yazılan üst düzey değerler de ortam değişkeni
+    olur). Bu modda her tarayıcı oturumu kendi bellek içi demo verisiyle
+    çalışır; veri diske yazılmaz ve ziyaretçiler birbirinin verisini görmez.
+    Değer her çağrıda okunur, çünkü Streamlit sırları uygulama başladıktan
+    sonra ortama ekleyebilir.
+    """
+    return os.environ.get(PUBLIC_DEMO_ENV, "").strip().lower() in _TRUE_VALUES
+
+
+# ---------------------------------------------------------------------------
 # Veri ve doğrulama
 # ---------------------------------------------------------------------------
 SCHEMA_VERSION: int = 1
@@ -90,6 +110,10 @@ DASHBOARD_TOP_INSIGHTS: int = 3
 UPCOMING_DAYS: int = 7
 RECENT_TRANSACTION_COUNT: int = 10
 DEFAULT_ANALYSIS_MONTHS: int = 6
+PUBLIC_DEMO_NOTICE: str = (
+    "Herkese açık deneme sürümü. Gördüğün veriler örnek (Ayşe); yaptığın "
+    "değişiklikler yalnızca bu sekmede kalır, sayfayı kapatınca silinir."
+)
 SAMPLE_CPI_WARNING: str = (
     "Örnek TÜFE verisi kullanılıyor. Gerçek analiz için TÜİK'in aylık endeks "
     "değerlerini Ayarlar sayfasından girin."

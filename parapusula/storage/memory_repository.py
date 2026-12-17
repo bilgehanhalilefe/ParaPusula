@@ -1,7 +1,9 @@
-"""Bellek içi repository: testler için.
+"""Bellek içi repository: testler ve herkese açık deneme modu için.
 
 Gerçek dosyaya dokunmaz. Kaydedilen veri JSON sözlüğü olarak saklanır;
 böylece testler "kaydedildikten sonra ne yazıldı" sorusunu da sınayabilir.
+Herkese açık deneme modunda her ziyaretçi kendi örneğini alır; veri yalnızca
+o tarayıcı oturumu boyunca yaşar.
 """
 
 import copy

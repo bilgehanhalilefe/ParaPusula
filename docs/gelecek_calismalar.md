@@ -9,6 +9,10 @@ Katmanlı mimari sayesinde bunların çoğu mevcut kodu bozmadan eklenebilir.
 üzere tasarlandı; kimlik doğrulama, parola saklama ve yetkilendirme kapsamı
 büyütürdü.
 
+**Bugün ne var:** Canlı sürümde (`PARAPUSULA_PUBLIC_DEMO=1`) her ziyaretçi
+kendi bellek içi demo kopyasıyla çalışır; ziyaretçiler birbirinin verisini
+görmez ama veri kalıcı değildir.
+
 **Nasıl eklenir:**
 - Her kullanıcı için ayrı bir veri dosyası (`data/<kullanici_id>/parapusula.json`)
   ya da veritabanında `user_id` sütunu.

@@ -10,6 +10,7 @@ from parapusula.config import (
     DATA_FILE,
     MAX_WARNING_RATIO,
     MIN_WARNING_RATIO,
+    is_public_demo,
 )
 from parapusula.defaults import default_app_data
 from parapusula.demo import install_demo_data
@@ -98,12 +99,19 @@ def data_tab(services: ServiceContainer) -> None:
     """Yedekleme, geri yükleme, demo verisi ve sıfırlama."""
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     st.download_button(
-        "⬇️ Bütün veriyi indir (JSON)",
+        "Bütün veriyi indir (JSON)",
+        icon=":material/download:",
         data=serialize_app_data(services.repo.get_data()).encode("utf-8"),
         file_name=f"parapusula-{stamp}.json",
         mime="application/json",
     )
-    st.caption(f"Veri dosyası: {DATA_FILE}")
+    if is_public_demo():
+        st.caption(
+            "Herkese açık deneme: veri yalnızca bu tarayıcı oturumunda tutulur ve diske "
+            "yazılmaz. Saklamak istersen JSON olarak indir."
+        )
+    else:
+        st.caption(f"Veri dosyası: {DATA_FILE}")
 
     st.markdown("#### Yedekler")
     st.caption("Her kayıttan önce otomatik yedek alınır; en yeni 10 yedek saklanır.")
@@ -128,6 +136,8 @@ def data_tab(services: ServiceContainer) -> None:
                 reset_services()
                 flash("Yedek geri yüklendi.")
                 st.rerun()
+    elif is_public_demo():
+        st.caption("Deneme modunda veri diske yazılmadığı için otomatik yedek de alınmaz.")
     else:
         st.caption("Henüz yedek yok.")
 

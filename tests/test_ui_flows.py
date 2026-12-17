@@ -11,8 +11,19 @@ import pytest
 from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Button, TextInput
 
+from parapusula.config import PUBLIC_DEMO_ENV, PUBLIC_DEMO_NOTICE
+from parapusula.storage.json_repository import JsonRepository
+from parapusula.storage.memory_repository import MemoryRepository
 from parapusula.utils.dates import month_key
-from tests.ui_support import TODAY, assert_clean, make_services, redirect_file_logging, run_app
+from tests.ui_support import (
+    APP,
+    TODAY,
+    assert_clean,
+    make_services,
+    redirect_file_logging,
+    run_app,
+)
+from ui.state import build_repository
 
 
 @pytest.fixture(autouse=True)
@@ -131,3 +142,33 @@ def test_warning_ratio_setting() -> None:
     _button(app, "Kaydet", "general_settings").click().run()
     assert_clean(app)
     assert services.budgets.warning_ratio * 100 == 70
+
+
+def test_local_mode_uses_json_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(PUBLIC_DEMO_ENV, raising=False)
+    assert isinstance(build_repository(), JsonRepository)
+
+
+def test_public_demo_gives_each_visitor_separate_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Herkese açık denemede bir ziyaretçinin sıfırlaması ötekini etkilememeli."""
+    monkeypatch.setenv(PUBLIC_DEMO_ENV, "1")
+    first = AppTest.from_file(APP, default_timeout=60)
+    first.run()
+    second = AppTest.from_file(APP, default_timeout=60)
+    second.run()
+    first_repo = first.session_state["services"].repo
+    second_repo = second.session_state["services"].repo
+    assert isinstance(first_repo, MemoryRepository)
+    assert first_repo is not second_repo
+    assert first_repo.get_data().transactions  # demo verisi hazır gelir
+    assert any(PUBLIC_DEMO_NOTICE in caption.value for caption in first.sidebar.caption)
+    assert_clean(first)
+
+    first.switch_page("ui/pages/ayarlar.py")
+    first.run()
+    first.checkbox(key="reset_understood").check().run()
+    first.button(key="reset_data_ask").click().run()
+    first.button(key="reset_data_yes").click().run()
+    assert_clean(first)
+    assert not first_repo.get_data().transactions
+    assert second_repo.get_data().transactions

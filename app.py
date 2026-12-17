@@ -8,6 +8,7 @@ Sayfalar, uygulamanın cevap verdiği üç soruya göre gruplanmıştır:
 
 import streamlit as st
 
+from parapusula.config import PUBLIC_DEMO_NOTICE, is_public_demo
 from parapusula.logging_setup import setup_logging
 from ui.state import get_services, ui_errors
 from ui.theme import inject_styles, sidebar_brand
@@ -43,6 +44,8 @@ def main() -> None:
         "Uygulama": [_page("ayarlar.py", "Ayarlar", "tune")],
     }
     sidebar_brand()
+    if is_public_demo():
+        st.sidebar.caption(PUBLIC_DEMO_NOTICE)
     navigation = st.navigation(pages)
     navigation.run()
 

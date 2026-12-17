@@ -22,3 +22,6 @@ logs/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Streamlit sırları (bulutta "Secrets" bölümüne yazılır, depoya girmez)
+.streamlit/secrets.toml

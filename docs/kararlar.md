@@ -332,3 +332,25 @@ giriş" farklı durumlar olduğu için eklendi.
 - **Doğrulama:** Proje git'ten temiz bir klasöre çıkarılıp Python 3.11.18 ve
   3.12 ile ayrı ayrı sıfırdan kuruldu; demo betiği, bütün testler, `ruff check`
   ve `streamlit run app.py` iki sürümde de hatasız çalıştı.
+
+## 22. Herkese açık deneme modu
+
+- **Karar:** `PARAPUSULA_PUBLIC_DEMO=1` ortam değişkeni açıkken her tarayıcı
+  oturumu `MemoryRepository` içinde kendi demo verisiyle çalışır; diske hiçbir
+  şey yazılmaz. Bayrak kapalıyken (varsayılan) davranış değişmez: veri
+  `data/parapusula.json` dosyasındadır.
+- **Alternatifler:**
+  - *Ortak JSON dosyası:* Bütün ziyaretçiler aynı veriyi görür ve değiştirir;
+    biri sıfırlarsa herkesinki gider. Bulut sunucusunun dosya sistemi de kalıcı
+    değildir, yeniden başlatmada veri kaybolur.
+  - *Kullanıcı girişi ve veritabanı:* Gerçek çözüm budur, ama spesifikasyon
+    çoklu kullanıcıyı kapsam dışı sayıyor (bkz. `gelecek_calismalar.md`).
+- **Gerekçe:** Canlı sürümün amacı uygulamayı denemek. Oturum başına bellek
+  içi kopya hem güvenli (kimse başkasının verisini göremez ya da silemez) hem
+  de basit; mimaride yeni bir şey gerekmedi, çünkü servisler repository'yi
+  zaten dışarıdan alıyor (Dependency Injection). Seçim tek bir yerde,
+  `ui/state.py` içindeki `build_repository()` fonksiyonunda yapılır.
+- **Neden fonksiyon, sabit değil:** `config.is_public_demo()` değeri her
+  çağrıda okur. Streamlit Community Cloud'da değer "Secrets" bölümünden gelir
+  ve Streamlit onu sunucu açılırken ortam değişkenine çevirir; modül içe
+  aktarılırken okunan bir sabit bu sıralamaya bağımlı kalırdı.

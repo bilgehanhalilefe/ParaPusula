@@ -102,7 +102,7 @@ anlatır.
 | Dosya | Görevi |
 |---|---|
 | `app.py` | Sayfa ayarları, günlük kurulumu, `st.navigation` ile sayfa grupları |
-| `ui/state.py` | Servislerin oturumda tutulması, bildirim mesajları, `ui_errors()` hata yakalayıcı |
+| `ui/state.py` | Servislerin oturumda tutulması, `build_repository()` (yerelde JSON dosyası, herkese açık deneme modunda oturum başına bellek içi demo), bildirim mesajları, `ui_errors()` hata yakalayıcı |
 | `ui/components.py` | Özet kartları, bütçe çubukları, öneri kutuları, işlem tablosu, iki adımlı onay |
 | `ui/charts.py` | Plotly grafikleri (Türkçe sayı biçimi, ₺'li etiketler, sabit kategori renkleri) |
 | `ui/pages/*.py` | Dokuz sayfa |
@@ -244,6 +244,7 @@ tetiklenen, biri tetiklenmeyen iki durum.
 |---|---|
 | `tests/conftest.py` | Sabit tarih (`2026-06-20`), küçük deterministik veri seti, bellek içi repository |
 | `test_money.py`, `test_text.py`, `test_dates.py` | Türkçe biçim, normalizasyon, ay aritmetiği |
+| `test_config.py` | Herkese açık deneme modu bayrağının okunması |
 | `test_models.py` | Doğrulama hataları |
 | `test_json_repository.py` | Kaydet-yükle, Türkçe karakter, yazma hatasında eski dosyanın sağlam kalması, yedek döndürme, bozuk dosyadan kurtarma, göç |
 | `test_*_service.py` | Servislerin iş kuralları |
@@ -252,6 +253,6 @@ tetiklenen, biri tetiklenmeyen iki durum.
 | `test_insights.py`, `test_insights_rules_9_15.py`, `test_insight_engine.py` | Her kural için tetiklenen ve tetiklenmeyen durum (kurallar 1-8 ve 9-15); motorun sıralama ve tekrar eleme davranışı |
 | `test_demo.py` | Aynı seed → aynı veri; yerleştirilen anomaliler yakalanıyor; en az 6 öneri; betik Windows'un tek baytlı konsol kodlamasında da çökmüyor |
 | `test_ui_smoke.py` | Her sayfa demo verisiyle ve boş veriyle hatasız açılıyor |
-| `test_ui_flows.py` | Düğme ve formlarla uçtan uca akışlar: bütçe kopyalama, hedef ve katkı ekleme, onaylı silme, onaylı demo yükleme, iki aşamalı sıfırlama, kategori ekleme, uyarı eşiği |
+| `test_ui_flows.py` | Düğme ve formlarla uçtan uca akışlar: bütçe kopyalama, hedef ve katkı ekleme, onaylı silme, onaylı demo yükleme, iki aşamalı sıfırlama, kategori ekleme, uyarı eşiği; herkese açık deneme modunda ziyaretçilerin verisinin birbirinden ayrı olması |
 
 Çalıştırmak için: `pytest`. Belirli bir dosya için: `pytest tests/test_money.py -q`.

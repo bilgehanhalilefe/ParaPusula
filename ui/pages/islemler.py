@@ -214,7 +214,8 @@ def transaction_list(services: ServiceContainer) -> None:
         key="tx_table",
     )
     st.download_button(
-        "⬇️ Filtrelenmiş işlemleri CSV indir",
+        "Filtrelenmiş işlemleri CSV indir",
+        icon=":material/download:",
         data=services.transactions.export_csv(transactions),
         file_name=f"parapusula-islemler-{date.today().isoformat()}.csv",
         mime="text/csv",

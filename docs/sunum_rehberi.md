@@ -12,6 +12,9 @@ Toplam süre önerisi: **10-12 dakika slayt + 5-7 dakika canlı demo + sorular.*
 - [ ] Tarayıcı yakınlaştırmasını %110-125 yap; projeksiyonda okunsun.
 - [ ] `sample_data/ornek_ekstre.csv` dosyasının yerini bil (içe aktarma demosu için).
 - [ ] İnternet bağlantısı gerekmez; uygulama tamamen yerel çalışır.
+- [ ] Canlı sürüm (`https://<ad>.streamlit.app`) varsa sunumdan birkaç dakika
+      önce aç: ücretsiz planda uyuyorsa uyanması yaklaşık bir dakika sürer.
+      Linki slaytın son sayfasına ya da QR koda koy.
 
 > **Not:** Demo verisi o günün tarihine göre üretildiği için bazı rakamlar
 > (bu ayın gideri, ay sonu tahmini) sunum gününe göre değişir. Senaryodaki
@@ -325,3 +328,11 @@ Veri yalnızca kendi bilgisayarında, `data/` klasöründe. Hiçbir sunucuya
 gönderilmiyor; Streamlit'in kullanım istatistikleri de kapalı
 (`gatherUsageStats = false`). Dezavantajı, çoklu cihaz senkronizasyonu yok.
 Bu gelecek çalışma.
+
+**25. Canlı sürümde herkes aynı veriyi mi görüyor? Biri silerse ne olur?**
+Hayır. Canlıda `PARAPUSULA_PUBLIC_DEMO` bayrağı açık. Her ziyaretçi Ayşe'nin
+demo verisiyle dolu, kendine ait bir bellek içi kopya alıyor; ekledikleri ya
+da sildikleri yalnızca kendi sekmelerinde kalıyor. Bunu kodda tek satırla
+yapabildim, çünkü servisler repository'yi dışarıdan alıyor: yerelde
+`JsonRepository`, canlıda `MemoryRepository` veriliyor. Gerçek çok kullanıcılı
+sürüm için giriş sistemi ve veritabanı gerekir; bu gelecek çalışmalarda.

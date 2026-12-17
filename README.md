@@ -183,7 +183,35 @@ ParaPusula/
 | `logs/app.log` | Uygulama günlüğü |
 
 Veri klasörü `PARAPUSULA_DATA_DIR`, günlük klasörü `PARAPUSULA_LOG_DIR` ortam
-değişkeniyle değiştirilebilir.
+değişkeniyle değiştirilebilir. `PARAPUSULA_PUBLIC_DEMO=1` verilirse hiçbir şey
+diske yazılmaz (aşağıdaki "Canlıya alma" bölümüne bak).
+
+## Canlıya alma (Streamlit Community Cloud)
+
+Uygulama ücretsiz olarak `https://<ad>.streamlit.app` adresinde yayınlanabilir.
+
+1. Projeyi GitHub'a yükle (`app.py` deponun kökünde olmalı).
+2. [share.streamlit.io](https://share.streamlit.io) adresine GitHub hesabınla gir →
+   **Create app** → depoyu, `main` dalını ve ana dosya olarak `app.py`'yi seç.
+3. **Advanced settings** içinde Python sürümü olarak **3.12** seç ve **Secrets**
+   kutusuna şu satırı yaz:
+
+   ```toml
+   PARAPUSULA_PUBLIC_DEMO = "1"
+   ```
+
+4. **Deploy**. İlk kurulum birkaç dakika sürer; sonra adres paylaşılabilir.
+
+**Neden `PARAPUSULA_PUBLIC_DEMO`?** Yerelde bütün veri tek bir JSON dosyasında
+durur. Herkese açık bir sunucuda bu dosyayı bütün ziyaretçiler paylaşırdı: biri
+"Tüm veriyi sıfırla"ya basınca herkesin verisi giderdi. Ayrıca bulut sunucusu
+her yeniden başladığında dosya sıfırlanır. Bu bayrak açıkken her ziyaretçi
+Ayşe'nin demo verisiyle dolu, **kendine ait bellek içi bir kopya** alır;
+yaptığı değişiklikler yalnızca o sekmede kalır ve sayfa kapanınca silinir. Kenar
+çubuğunda bunu belirten kısa bir not görünür.
+
+Ücretsiz planda uygulama uzun süre ziyaret edilmezse uyku moduna geçer; ilk
+açılışta "uyandır" düğmesine basmak gerekir ve yaklaşık bir dakika sürer.
 
 ## Görünüm ve fontlar
 
