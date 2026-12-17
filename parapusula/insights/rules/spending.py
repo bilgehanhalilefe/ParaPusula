@@ -88,7 +88,7 @@ class CategoryDecreaseRule(InsightRule):
                     message=(
                         f"{name} kategorisinde harcama {context.comparison_label} "
                         f"{format_percent(ratio)} azaldı. Bu, {format_amount(decrease)} "
-                        "tasarruf demek. Tebrikler!"
+                        "cebinde kalmış demek."
                     ),
                     severity=Severity.POSITIVE,
                     priority=35,

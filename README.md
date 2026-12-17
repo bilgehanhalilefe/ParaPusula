@@ -38,10 +38,10 @@ Sunumdan önce demo verisiyle aşağıdaki ekran görüntülerini alıp
 
 | Dosya | Sayfa | Gösterilecek bölüm |
 |---|---|---|
-| `docs/img/panel.png` | Panel | Özet kartları, bütçe çubukları, ay sonu tahmini |
+| `docs/img/panel.png` | Özet | Özet kartları, bütçe çubukları, ay sonu tahmini |
 | `docs/img/analiz.png` | Analiz → Kategoriler | Halka grafik ve kategori × ay tablosu |
 | `docs/img/oneriler.png` | Öneriler | Önem derecesine göre gruplanmış öneriler |
-| `docs/img/ice_aktar.png` | İçe aktar | `sample_data/ornek_ekstre.csv` önizlemesi |
+| `docs/img/ice_aktar.png` | Ekstre yükle | `sample_data/ornek_ekstre.csv` önizlemesi |
 
 ## Kurulum
 
@@ -179,3 +179,11 @@ ParaPusula/
 
 Veri klasörü `PARAPUSULA_DATA_DIR`, günlük klasörü `PARAPUSULA_LOG_DIR` ortam
 değişkeniyle değiştirilebilir.
+
+## Görünüm ve fontlar
+
+Tema `.streamlit/config.toml` içinde tanımlıdır (açık ve koyu mod). Başlıklarda
+Fraunces, metinde IBM Plex Sans kullanılır. İkisi de `static/fonts/` klasöründen
+yerel olarak sunulur, yani uygulama açılırken Google'a ya da başka bir sunucuya
+istek gitmez. İki font da SIL Open Font License 1.1 ile dağıtılır; lisans metinleri
+aynı klasördeki `OFL-*.txt` dosyalarındadır.

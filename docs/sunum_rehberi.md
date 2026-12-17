@@ -42,8 +42,8 @@ getirebilecek miyim, nereden kısabilirim?"
 - Bütün demo onun 6 aylık verisi üzerinden yapılacak.
 
 ### 4. Çözüm: üç soru, üç sayfa grubu
-- **Param nereye gidiyor?** İşlemler, Analiz, İçe aktarma
-- **Ay sonunu getirebilecek miyim?** Bütçeler, Düzenli işlemler, Hedefler, ay sonu tahmini
+- **Param nereye gidiyor?** İşlemler, Analiz, Ekstre yükle
+- **Ay sonunu getirebilecek miyim?** Bütçeler, Düzenli ödemeler, Hedefler, ay sonu tahmini
 - **Nereden kısabilirim?** Öneriler (15 kurallı öneri motoru)
 - Menü bu üç soruya göre gruplanmış.
 
@@ -97,9 +97,9 @@ getirebilecek miyim, nereden kısabilirim?"
 
 ## Canlı demo senaryosu (5-7 dakika)
 
-Başlangıç durumu: demo verisi yüklü, uygulama **Panel** sayfasında açık.
+Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
 
-**0:00 — Panel (1 dakika)**
+**0:00 — Özet (1 dakika)**
 1. "Ayşe uygulamayı açtığında ilk bunu görüyor." Özet kartlarını göster:
    gelir, gider, net, tasarruf oranı.
 2. Kartlardaki değişim etiketine dikkat çek: "Ay henüz bitmediği için geçen
@@ -142,7 +142,7 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Panel** sayfasında açık.
     sonu harcamasını oku.
 
 **4:45 — İçe aktarma (1,5 dakika)**
-17. **İçe Aktar** → `sample_data/ornek_ekstre.csv` dosyasını yükle.
+17. **Ekstre yükle** → `sample_data/ornek_ekstre.csv` dosyasını yükle.
 18. "Kodlama ve ayırıcı otomatik algılandı, sütun eşlemesi önerildi."
     **Önizle**.
 19. Önizlemede otomatik kategorileri göster ("MIGROS" → Market, "GETIR YEMEK"

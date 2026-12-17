@@ -234,7 +234,7 @@ içe aktar. Böylece modül yüklenir ve dekoratör kuralı kaydeder.
 tetiklenmeyen iki durum.
 
 **5. Bitti.** Motora, arayüze ya da başka bir koda dokunmak gerekmez. Kural
-Öneriler sayfasında ve (önceliği yeterince yüksekse) Panel'de görünür.
+Öneriler sayfasında ve (önceliği yeterince yüksekse) Özet sayfasında görünür.
 
 ## Testler
 

@@ -31,7 +31,7 @@ def _category_labels(categories: list[Category]) -> dict[str, str]:
     labels: dict[str, str] = {}
     seen: set[str] = set()
     for category in categories:
-        label = category.label
+        label = category.name
         if label in seen:
             label = f"{label} ({category.kind.label.lower()})"
         seen.add(label)
@@ -41,10 +41,10 @@ def _category_labels(categories: list[Category]) -> dict[str, str]:
 
 def _status(row: PreviewRow) -> str:
     if row.error:
-        return f"❌ {row.error}"
+        return f"Hata: {row.error}"
     if row.is_duplicate:
-        return "⏭️ Zaten kayıtlı"
-    return "✅ Eklenecek"
+        return "Zaten kayıtlı"
+    return "Eklenecek"
 
 
 def _index(options: list[str], value: str | None) -> int:
@@ -158,7 +158,7 @@ def rule_from_correction(
     if not corrected:
         return
     labels = _category_labels(services.categories.list_categories())
-    with st.expander(f"🧠 Düzeltmelerden kural oluştur ({len(corrected)} düzeltme)"):
+    with st.expander(f"Düzeltmelerden kural oluştur ({len(corrected)} düzeltme)"):
         st.caption("Bir dahaki ekstrede aynı açıklamalar otomatik olarak doğru kategoriye düşsün.")
         with st.form("rule_from_correction", border=False):
             choice = st.selectbox(
@@ -191,7 +191,12 @@ def render() -> None:
     """Sayfayı çizer."""
     services = get_services()
     page_header(
-        "📥 Ekstre içe aktar", "Param nereye gidiyor? Banka ekstreni yükle, gerisini bize bırak."
+        "Ekstre yükle",
+        kicker="Param nereye gidiyor?",
+        lead=(
+            "Bankandan indirdiğin CSV ya da Excel dosyasını yükle; satırlar "
+            "kategorilere ayrılır, daha önce eklenenler atlanır."
+        ),
     )
     show_flash()
     st.caption(
@@ -212,7 +217,7 @@ def render() -> None:
     details = f"{len(statement.rows)} satır, {len(statement.columns)} sütun"
     if statement.encoding:
         details += f", kodlama {statement.encoding}, ayraç '{statement.delimiter}'"
-    st.success(f"Dosya okundu: {details}.")
+    st.caption(f"Dosya okundu: {details}.")
     with st.expander("Ham veri (ilk 5 satır)"):
         st.dataframe(pd.DataFrame(statement.rows[:5], columns=statement.columns), hide_index=True)
 
@@ -234,7 +239,7 @@ def render() -> None:
     third.metric("Hatalı satır", errors)
     edited = preview_editor(services, rows)
     rule_from_correction(services, rows, edited)
-    if st.button(f"✅ {new_count} işlemi kaydet", type="primary", disabled=new_count == 0):
+    if st.button(f"{new_count} işlemi kaydet", type="primary", disabled=new_count == 0):
         with ui_errors():
             result = services.importer.commit(edited)
             message = f"{result.added} işlem eklendi."

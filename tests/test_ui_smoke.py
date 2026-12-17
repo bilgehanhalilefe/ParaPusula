@@ -96,7 +96,7 @@ def test_every_page_renders_without_data(page: str, caplog: LogCaptureFixture) -
 def test_welcome_screen_loads_demo() -> None:
     services = _services(with_demo=False)
     app = _run(services)
-    assert "hoş geldin" in app.title[0].value
+    assert "nereye gidiyor" in app.title[0].value
     app.button(key="welcome_demo").click().run()
     # Demo yüklendikten sonra servisler sıfırlanır; depo artık dolu olmalı.
     assert services.repo.get_data().transactions

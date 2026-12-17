@@ -289,3 +289,25 @@ giriş" farklı durumlar olduğu için eklendi.
 | Haftanın günleri | Ortalama = toplam / **gün sayısı** | İşlem sayısına bölmek, çok sayıda küçük işlem olan günleri ucuz gösterir |
 | Düzenli işlemler ve alışkanlık analizleri | Haftanın günü ve ısı haritasında hariç | Kira her ayın 1'inde ödenir; dahil edilirse "ayın 1'i pahalı gün" gibi yanlış sonuç çıkar |
 | Dosya boyutu | 300 satırı aşan dosyalar bölündü | Okunabilirlik (ör. `models.py` → `enums.py`, `validation.py`, `app_data.py`) |
+
+## 20. Görsel kimlik
+
+- **Hazır görünümden uzaklaşmak:** Streamlit'in varsayılan kırmızı vurgu rengi,
+  renkli uyarı kutuları ve başlıklardaki emojiler, uygulamayı "şablondan çıkmış"
+  gösteriyordu. Yerine kâğıt tonlu bir arka plan, koyu yeşil ana renk ve soluk
+  (doygunluğu düşük) kategori renkleri seçildi. Grafikler, bütçe çubukları ve
+  notlar aynı paleti `ui/theme.py` üzerinden kullanır.
+- **Emoji yok:** Kategori modelinde `icon` alanı geriye dönük uyumluluk için
+  duruyor, ama arayüz onu göstermiyor. Menüde Streamlit'in tek renkli Material
+  simgeleri kullanılıyor.
+- **Uyarı kutuları yerine notlar:** `st.success/warning/info` yerine sol kenarı
+  renkli, küçük etiketli `note()` kartları kullanılıyor. Hata mesajları (`st.error`)
+  bilinçli olarak korundu; kullanıcıyı durdurması gereken tek yer orası.
+- **Fontlar yerel:** Fraunces (başlık) ve IBM Plex Sans (metin) `static/fonts/`
+  altından sunuluyor. Google Fonts bağlantısı kullanılsaydı her açılışta
+  kullanıcının IP adresi üçüncü bir tarafa gidecekti; ayrıca internetsiz sunumda
+  font kaybolacaktı.
+- **Dil:** Menü grupları uygulamanın cevapladığı üç soruyla adlandırıldı ("Param
+  nereye gidiyor?", "Ay sonunu getirebilecek miyim?", "Nereden kısabilirim?").
+  Öneri metinlerindeki "Tebrikler!" gibi ünlemli ifadeler sade cümlelerle
+  değiştirildi.

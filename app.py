@@ -10,40 +10,39 @@ import streamlit as st
 
 from parapusula.logging_setup import setup_logging
 from ui.state import get_services, ui_errors
+from ui.theme import inject_styles, sidebar_brand
 
 PAGES_DIR = "ui/pages"
 
 
+def _page(file: str, title: str, icon: str, *, default: bool = False) -> st.Page:
+    return st.Page(f"{PAGES_DIR}/{file}", title=title, icon=f":material/{icon}:", default=default)
+
+
 def main() -> None:
     """Sayfa ayarlarını yapar, servisleri kurar ve seçilen sayfayı çalıştırır."""
-    st.set_page_config(page_title="ParaPusula", page_icon="🧭", layout="wide")
+    st.set_page_config(page_title="ParaPusula", page_icon=":material/explore:", layout="wide")
     setup_logging()
+    inject_styles()
     with ui_errors():
         get_services()
 
     pages = {
-        "Genel": [
-            st.Page(f"{PAGES_DIR}/panel.py", title="Panel", icon="🏠", default=True),
-        ],
+        "": [_page("panel.py", "Özet", "space_dashboard", default=True)],
         "Param nereye gidiyor?": [
-            st.Page(f"{PAGES_DIR}/islemler.py", title="İşlemler", icon="📋"),
-            st.Page(f"{PAGES_DIR}/analiz.py", title="Analiz", icon="📊"),
-            st.Page(f"{PAGES_DIR}/ice_aktar.py", title="İçe Aktar", icon="📥"),
+            _page("islemler.py", "İşlemler", "receipt_long"),
+            _page("analiz.py", "Analiz", "monitoring"),
+            _page("ice_aktar.py", "Ekstre yükle", "upload_file"),
         ],
         "Ay sonunu getirebilecek miyim?": [
-            st.Page(f"{PAGES_DIR}/butceler.py", title="Bütçeler", icon="🎯"),
-            st.Page(f"{PAGES_DIR}/duzenli_islemler.py", title="Düzenli İşlemler", icon="🔁"),
-            st.Page(f"{PAGES_DIR}/hedefler.py", title="Hedefler", icon="🏁"),
+            _page("butceler.py", "Bütçeler", "donut_large"),
+            _page("duzenli_islemler.py", "Düzenli ödemeler", "event_repeat"),
+            _page("hedefler.py", "Hedefler", "flag"),
         ],
-        "Nereden kısabilirim?": [
-            st.Page(f"{PAGES_DIR}/oneriler.py", title="Öneriler", icon="💡"),
-        ],
-        "Uygulama": [
-            st.Page(f"{PAGES_DIR}/ayarlar.py", title="Ayarlar", icon="⚙️"),
-        ],
+        "Nereden kısabilirim?": [_page("oneriler.py", "Öneriler", "lightbulb")],
+        "Uygulama": [_page("ayarlar.py", "Ayarlar", "tune")],
     }
-    st.sidebar.markdown("### 🧭 ParaPusula")
-    st.sidebar.caption("Öğrenciler için bütçe takibi")
+    sidebar_brand()
     navigation = st.navigation(pages)
     navigation.run()
 

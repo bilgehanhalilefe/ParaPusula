@@ -11,13 +11,13 @@ from parapusula.services.container import ServiceContainer
 from ui.components import category_formatter, confirm_action, kind_selector
 from ui.state import flash, ui_errors
 
-DEFAULT_COLOR = "#8D99AE"
+DEFAULT_COLOR = "#8E8A82"
 
 
 def _category_table(services: ServiceContainer, categories: list[Category]) -> pd.DataFrame:
     return pd.DataFrame(
         {
-            "Kategori": [c.label for c in categories],
+            "Kategori": [c.name for c in categories],
             "Tür": [c.kind.label for c in categories],
             "Renk": [c.color for c in categories],
             "İşlem sayısı": [services.categories.usage_count(c.id) for c in categories],
@@ -28,36 +28,37 @@ def _category_table(services: ServiceContainer, categories: list[Category]) -> p
 
 
 def _new_category(services: ServiceContainer) -> None:
-    with st.expander("➕ Yeni kategori"):
+    with st.expander("Yeni kategori"):
         kind = kind_selector("new_category_kind")
         with st.form("new_category", clear_on_submit=True, border=False):
-            first, second, third = st.columns([3, 1, 1])
+            first, second = st.columns([4, 1])
             name = first.text_input("Ad", placeholder="Örn. Spor salonu")
-            icon = second.text_input("Simge (emoji)", value="📁", max_chars=4)
-            color = third.color_picker("Renk", value=DEFAULT_COLOR)
+            color = second.color_picker("Renk", value=DEFAULT_COLOR)
             submitted = st.form_submit_button("Ekle", type="primary")
         if submitted:
             with ui_errors():
-                services.categories.add(name, kind, color.upper(), icon or "📁")
+                # Simge alanı veri modelinde duruyor ama arayüzde gösterilmiyor.
+                services.categories.add(name, kind, color.upper(), "")
                 flash(f"'{name}' kategorisi eklendi.")
                 st.rerun()
 
 
 def _edit_category(services: ServiceContainer, category: Category) -> None:
-    st.markdown(f"#### ✏️ {category.label}")
+    st.markdown(f"#### {category.name}")
     with st.form(f"edit_category_{category.id}", border=True):
-        first, second, third = st.columns([3, 1, 1])
+        first, second = st.columns([4, 1])
         name = first.text_input("Ad", value=category.name)
-        icon = second.text_input("Simge", value=category.icon, max_chars=4)
-        color = third.color_picker("Renk", value=category.color)
+        color = second.color_picker("Renk", value=category.color)
         submitted = st.form_submit_button("Kaydet", type="primary")
     if submitted:
         with ui_errors():
-            services.categories.update(category.id, name=name, color=color.upper(), icon=icon)
+            services.categories.update(
+                category.id, name=name, color=color.upper(), icon=category.icon
+            )
             flash("Kategori güncellendi.")
             st.rerun()
 
-    archive_label = "Arşivden çıkar" if category.archived else "📦 Arşivle"
+    archive_label = "Arşivden çıkar" if category.archived else "Arşivle"
     if st.button(archive_label, key=f"archive_{category.id}"):
         with ui_errors():
             services.categories.set_archived(category.id, not category.archived)
@@ -84,7 +85,7 @@ def _edit_category(services: ServiceContainer, category: Category) -> None:
                 st.rerun()
     if confirm_action(
         f"delete_category_{category.id}",
-        "🗑️ Kategoriyi sil",
+        "Kategoriyi sil",
         f"'{category.name}' silinecek; bütçe limitleri ve kuralları da silinir. Emin misin?",
     ):
         with ui_errors():
@@ -134,7 +135,7 @@ def rules_tab(services: ServiceContainer) -> None:
         "atanır. Birden fazla kural eşleşirse önceliği yüksek olan, eşitse daha uzun "
         "anahtar kelime kazanır. Büyük/küçük harf ve Türkçe karakter farkı önemsizdir."
     )
-    with st.expander("➕ Yeni kural"):
+    with st.expander("Yeni kural"):
         kind = kind_selector("new_rule_kind")
         options = [c.id for c in services.categories.list_categories(kind)]
         with st.form("new_rule", clear_on_submit=True, border=False):
@@ -148,14 +149,14 @@ def rules_tab(services: ServiceContainer) -> None:
                 services.rules.add(keyword, category_id, int(priority))
                 flash(f"'{keyword}' kuralı eklendi.")
                 st.rerun()
-    if st.button("✨ Önerilen kuralları ekle"):
+    if st.button("Önerilen kuralları ekle"):
         with ui_errors():
             _add_suggested(services)
             st.rerun()
 
     rules = sorted(services.rules.list_rules(), key=lambda r: (-r.priority, r.keyword))
     if not rules:
-        st.info("Henüz kural yok.")
+        st.caption("Henüz kural yok.")
         return
     table = pd.DataFrame(
         {
@@ -193,7 +194,7 @@ def rules_tab(services: ServiceContainer) -> None:
             flash("Kural güncellendi.")
             st.rerun()
     if confirm_action(
-        f"delete_rule_{rule.id}", "🗑️ Kuralı sil", f"'{rule.keyword}' kuralı silinecek."
+        f"delete_rule_{rule.id}", "Kuralı sil", f"'{rule.keyword}' kuralı silinecek."
     ):
         with ui_errors():
             services.rules.delete(rule.id)

@@ -118,7 +118,7 @@ def data_tab(services: ServiceContainer) -> None:
         )
         if confirm_action(
             "restore_backup",
-            "↩️ Seçili yedeği geri yükle",
+            "Seçili yedeği geri yükle",
             "Mevcut veri, seçili yedekle değiştirilecek (mevcut hâlin de önce yedeklenir).",
         ):
             with ui_errors():
@@ -127,13 +127,13 @@ def data_tab(services: ServiceContainer) -> None:
                 flash("Yedek geri yüklendi.")
                 st.rerun()
     else:
-        st.info("Henüz yedek yok.")
+        st.caption("Henüz yedek yok.")
 
     st.markdown("#### Dosyadan geri yükle")
     upload = st.file_uploader("ParaPusula JSON dosyası", type=["json"], key="restore_upload")
     if upload is not None and confirm_action(
         "restore_upload",
-        "📂 Dosyadaki veriyi yükle",
+        "Dosyadaki veriyi yükle",
         "Mevcut veri bu dosyadakiyle değiştirilecek (önce yedek alınır).",
     ):
         with ui_errors():
@@ -144,7 +144,7 @@ def data_tab(services: ServiceContainer) -> None:
     st.markdown("#### Demo verisi")
     if confirm_action(
         "load_demo",
-        "🎬 Demo verisini yükle",
+        "Demo verisini yükle",
         "Mevcut verinin yerini Ayşe'nin 6 aylık demo verisi ve örnek TÜFE alacak "
         "(mevcut veri önce yedeklenir).",
     ):
@@ -161,7 +161,7 @@ def data_tab(services: ServiceContainer) -> None:
     )
     if understood and confirm_action(
         "reset_data",
-        "🧨 Bütün veriyi sıfırla",
+        "Bütün veriyi sıfırla",
         "Son kez soruyoruz: bütün veri varsayılan kategorilerle boş bir hâle getirilecek. "
         "Mevcut veri yedeklenir.",
         confirm_label="Evet, sıfırla",

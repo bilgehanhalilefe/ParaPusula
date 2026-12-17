@@ -25,16 +25,19 @@ from parapusula.utils.money import (
     round_to_kurus,
     to_display_float,
 )
+from ui.theme import (
+    BRICK,
+    EXPENSE_COLOR,
+    HEAT_SCALE,
+    INCOME_COLOR,
+    INK,
+    MUTED,
+    NET_COLOR,
+    OCHRE,
+)
 
-INCOME_COLOR = "#2E7D32"
-EXPENSE_COLOR = "#E63946"
-NET_COLOR = "#1565C0"
-NEUTRAL_COLOR = "#8D99AE"
-LEVEL_COLORS = {
-    BudgetLevel.OK: "#4C9F70",
-    BudgetLevel.WARNING: "#F2A541",
-    BudgetLevel.OVER: "#E63946",
-}
+NEUTRAL_COLOR = MUTED
+LEVEL_COLORS = {BudgetLevel.OK: INK, BudgetLevel.WARNING: OCHRE, BudgetLevel.OVER: BRICK}
 HOVER_AMOUNT = "%{x}<br>%{customdata}<extra></extra>"
 
 
@@ -181,7 +184,7 @@ def heatmap_chart(heatmap: pd.DataFrame) -> go.Figure:
             x=[format_date(week) for week in weeks],
             y=list(TURKISH_WEEKDAYS),
             customdata=[["—" if v is None else format_amount(v) for v in row] for row in values],
-            colorscale="Reds",
+            colorscale=HEAT_SCALE,
             hovertemplate="%{y}, %{x} haftası<br>%{customdata}<extra></extra>",
             xgap=2,
             ygap=2,

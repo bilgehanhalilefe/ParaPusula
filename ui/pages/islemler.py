@@ -83,7 +83,7 @@ def filter_panel(services: ServiceContainer) -> TransactionFilter:
     """Filtre alanları; seçimlere göre bir ``TransactionFilter`` döndürür."""
     categories = services.categories.category_map()
     today = services.today()
-    with st.expander("🔎 Filtreler", expanded=False):
+    with st.expander("Filtreler", expanded=False):
         first, second, third = st.columns(3)
         period = first.date_input(
             "Tarih aralığı",
@@ -133,7 +133,7 @@ def filter_panel(services: ServiceContainer) -> TransactionFilter:
 def edit_panel(services: ServiceContainer, tx: Transaction) -> None:
     """Seçilen işlemi düzenleme ve silme alanı."""
     categories = services.categories.category_map()
-    st.subheader("✏️ Seçilen işlem")
+    st.subheader("Seçilen işlem")
     if tx.recurring_rule_id:
         st.caption("Bu işlem bir düzenli işlemden otomatik oluşturuldu.")
     kind = kind_selector(f"edit_kind_{tx.id}")
@@ -174,7 +174,7 @@ def edit_panel(services: ServiceContainer, tx: Transaction) -> None:
             st.rerun()
     if confirm_action(
         f"delete_tx_{tx.id}",
-        "🗑️ İşlemi sil",
+        "İşlemi sil",
         f"{tx.description or tx.kind.label} ({format_amount(tx.amount)}) silinecek. Emin misin?",
     ):
         with ui_errors():
@@ -200,7 +200,7 @@ def transaction_list(services: ServiceContainer) -> None:
     fourth.metric("Net", format_amount(totals.net, signed=True))
 
     if not transactions:
-        st.info("Seçili filtrelere uyan işlem yok.")
+        st.caption("Seçili filtrelere uyan işlem yok.")
         return
     st.caption("Düzenlemek ya da silmek için tablodan bir satır seç.")
     event = st.dataframe(
@@ -224,11 +224,11 @@ def transaction_list(services: ServiceContainer) -> None:
 def render() -> None:
     """Sayfayı çizer."""
     services = get_services()
-    page_header("🧾 İşlemler", "Param nereye gidiyor? Her gelir ve gideri buradan yönet.")
+    page_header("İşlemler", kicker="Param nereye gidiyor?")
     show_flash()
-    with st.expander("➕ Yeni işlem ekle", expanded=True):
+    with st.expander("Yeni işlem", expanded=True):
         add_form(services)
-    st.subheader("📋 İşlem listesi")
+    st.subheader("Kayıtlar")
     transaction_list(services)
 
 

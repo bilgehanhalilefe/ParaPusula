@@ -54,7 +54,11 @@ class SavingsRateChangeRule(InsightRule):
         if abs(difference) < INSIGHT_SAVINGS_RATE_CHANGE:
             return []
         improved = difference > 0
-        verdict = "İyi gidiyorsun!" if improved else "Harcamaları gözden geçirmekte fayda var."
+        verdict = (
+            "Bu tempoyu korursan ay sonu rahat geçer."
+            if improved
+            else "Son haftalardaki harcamalara bir bakmakta fayda var."
+        )
         return [
             Insight(
                 id=self.rule_id,

@@ -1,7 +1,8 @@
 """Varsayılan kategoriler ve boş uygulama verisi.
 
 Her kategorinin rengi sabittir ve bütün grafiklerde aynı renk kullanılır.
-Renkler hem açık hem koyu temada okunabilecek orta tonlardan seçilmiştir.
+Renkler hem açık hem koyu temada okunabilecek, birbirine yakın doygunlukta
+sakin orta tonlardan (toprak, adaçayı, çelik mavisi) seçilmiştir.
 """
 
 from parapusula.app_data import AppData, Settings
@@ -14,27 +15,27 @@ OTHER_INCOME_CATEGORY_ID = "diger_gelir"
 
 # (kimlik, ad, renk, simge)
 DEFAULT_EXPENSE_CATEGORIES: tuple[tuple[str, str, str, str], ...] = (
-    ("market", "Market", "#4C9F70", "🛒"),
-    ("yemek_kafe", "Yemek & Kafe", "#E07A5F", "🍔"),
-    ("ulasim", "Ulaşım", "#3D85C6", "🚌"),
-    ("kira_yurt", "Kira & Yurt", "#8E6C8A", "🏠"),
-    ("faturalar", "Faturalar", "#F2A541", "💡"),
-    ("abonelikler", "Abonelikler", "#9B5DE5", "📺"),
-    ("egitim", "Eğitim & Kırtasiye", "#2A9D8F", "📚"),
-    ("saglik", "Sağlık", "#E63946", "💊"),
-    ("giyim", "Giyim", "#F15BB5", "👕"),
-    ("eglence", "Eğlence", "#FF9F1C", "🎉"),
-    ("teknoloji", "Teknoloji", "#457B9D", "💻"),
-    ("kisisel_bakim", "Kişisel Bakım", "#C9A227", "🧴"),
-    (OTHER_EXPENSE_CATEGORY_ID, "Diğer", "#8D99AE", "📦"),
+    ("market", "Market", "#5B8C5A", "🛒"),
+    ("yemek_kafe", "Yemek & Kafe", "#C7743E", "🍔"),
+    ("ulasim", "Ulaşım", "#3B7F9E", "🚌"),
+    ("kira_yurt", "Kira & Yurt", "#7A5C7E", "🏠"),
+    ("faturalar", "Faturalar", "#8A8F4A", "💡"),
+    ("abonelikler", "Abonelikler", "#6D5A96", "📺"),
+    ("egitim", "Eğitim & Kırtasiye", "#2F7F79", "📚"),
+    ("saglik", "Sağlık", "#B5534B", "💊"),
+    ("giyim", "Giyim", "#C27C92", "👕"),
+    ("eglence", "Eğlence", "#D49A3A", "🎉"),
+    ("teknoloji", "Teknoloji", "#55608C", "💻"),
+    ("kisisel_bakim", "Kişisel Bakım", "#B08968", "🧴"),
+    (OTHER_EXPENSE_CATEGORY_ID, "Diğer", "#8E8A82", "📦"),
 )
 
 DEFAULT_INCOME_CATEGORIES: tuple[tuple[str, str, str, str], ...] = (
-    ("burs_kyk", "Burs/KYK", "#2E7D32", "🎓"),
-    ("harclik", "Harçlık", "#00A6A6", "👪"),
-    ("maas", "Maaş/Yarı zamanlı iş", "#1565C0", "💼"),
-    ("serbest_is", "Serbest iş", "#6A4C93", "🧑‍💻"),
-    (OTHER_INCOME_CATEGORY_ID, "Diğer gelir", "#7CB518", "💰"),
+    ("burs_kyk", "Burs/KYK", "#3F7D5C", "🎓"),
+    ("harclik", "Harçlık", "#4E8F8B", "👪"),
+    ("maas", "Maaş/Yarı zamanlı iş", "#2F5D7C", "💼"),
+    ("serbest_is", "Serbest iş", "#7E6A9E", "🧑‍💻"),
+    (OTHER_INCOME_CATEGORY_ID, "Diğer gelir", "#8FA06A", "💰"),
 )
 
 # Ekstre içe aktarırken kullanılabilecek yaygın anahtar kelimeler:

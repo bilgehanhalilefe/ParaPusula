@@ -24,8 +24,7 @@ class GoalStatusRule(InsightRule):
             goal = progress.goal
             if progress.status is GoalStatus.COMPLETED:
                 message = (
-                    f"“{goal.name}” hedefini tamamladın: "
-                    f"{format_amount(progress.saved)} biriktirdin!"
+                    f"“{goal.name}” hedefini tamamladın: {format_amount(progress.saved)} kenarda."
                 )
                 severity, priority = Severity.POSITIVE, 25
             elif progress.status is GoalStatus.ON_TRACK:

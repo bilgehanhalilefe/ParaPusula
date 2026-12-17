@@ -191,9 +191,9 @@ oranı = 300 / 100 = **3,0** (≥ 1,5 olduğu için öneri üretilir).
 
 ```
 kullanım oranı = harcanan / limit
-oran < uyarı eşiği (varsayılan %80)  → 🟢 yeşil
-uyarı eşiği ≤ oran ≤ %100            → 🟡 sarı (limite yaklaşıldı)
-oran > %100                          → 🔴 kırmızı (aşıldı)
+oran < uyarı eşiği (varsayılan %80)  → yeşil
+uyarı eşiği ≤ oran ≤ %100            → sarı (limite yaklaşıldı)
+oran > %100                          → kırmızı (aşıldı)
 ```
 
 **Örnek:** Market limiti 3.000 ₺. 2.100 ₺ (%70) → yeşil; 2.400 ₺ (%80) → sarı;

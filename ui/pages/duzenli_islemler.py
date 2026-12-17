@@ -138,8 +138,12 @@ def render() -> None:
     """Sayfayı çizer."""
     services = get_services()
     page_header(
-        "🔁 Düzenli işlemler",
-        "Ay sonunu getirebilecek miyim? Sabit giderlerini ve gelirlerini tanımla.",
+        "Düzenli ödemeler",
+        kicker="Ay sonunu getirebilecek miyim?",
+        lead=(
+            "Kira, abonelik, burs gibi her ay tekrar eden kalemleri bir kez "
+            "tanımla; zamanı gelince kendiliğinden eklenir."
+        ),
     )
     show_flash()
     load = services.recurring.fixed_cost_load()
@@ -151,12 +155,12 @@ def render() -> None:
         border=True,
         help="Gelirinin ne kadarının daha ay başında sabit giderlere ayrıldığını gösterir.",
     )
-    with st.expander("➕ Yeni düzenli işlem", expanded=False):
+    with st.expander("Yeni düzenli ödeme ya da gelir", expanded=False):
         rule_form(services)
 
     rules = services.recurring.list_rules()
     if not rules:
-        st.info("Henüz düzenli işlem yok. Kira, burs ya da abonelikleri ekleyebilirsin.")
+        st.caption("Henüz düzenli işlem yok. Kira, burs ya da abonelikleri ekleyebilirsin.")
         return
     st.subheader("Kurallar")
     event = st.dataframe(
@@ -170,7 +174,7 @@ def render() -> None:
         "Vadesi gelen işlemler uygulama açıldığında otomatik oluşturulur. "
         "Düzenlemek ya da silmek için bir satır seç."
     )
-    if st.button("🔄 Vadesi gelenleri şimdi oluştur"):
+    if st.button("Vadesi gelenleri şimdi oluştur"):
         with ui_errors():
             created = services.recurring.generate_due()
             flash(f"{len(created)} işlem oluşturuldu." if created else "Vadesi gelen işlem yok.")
@@ -178,11 +182,11 @@ def render() -> None:
     rows = event.selection.rows if event is not None else []
     if rows and rows[0] < len(rules):
         rule = rules[rows[0]]
-        st.subheader(f"✏️ {rule.name}")
+        st.subheader(rule.name)
         rule_form(services, rule)
         if confirm_action(
             f"delete_rule_{rule.id}",
-            "🗑️ Kuralı sil",
+            "Kuralı sil",
             f"'{rule.name}' silinecek. Daha önce oluşturulan işlemler silinmez, yalnızca "
             "kuralla bağlantıları kalkar. Emin misin?",
         ):

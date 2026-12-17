@@ -1,5 +1,12 @@
-"""Ortak arayüz bileşenleri: özet kartları, ilerleme çubukları, tablolar, onay kutuları."""
+"""Ortak arayüz bileşenleri: başlıklar, özet kartları, bütçe çubukları, notlar, tablolar.
 
+Bütçe çubukları ve not kartları Streamlit'in hazır kutuları yerine küçük HTML
+parçalarıyla çizilir (stiller ``ui/theme.py`` içinde). Kullanıcıdan gelen her
+metin (kategori adı, açıklama) HTML'e konmadan önce ``html.escape`` ile
+kaçırılır.
+"""
+
+import html
 from collections.abc import Callable
 from decimal import Decimal
 
@@ -15,24 +22,36 @@ from parapusula.services.budget_service import BudgetLevel, BudgetStatus
 from parapusula.services.container import ServiceContainer
 from parapusula.utils.dates import add_months, format_date, format_month, month_key, month_range
 from parapusula.utils.money import format_amount, format_percent
+from ui.theme import BRICK, INK, MUTED, OCHRE, SAGE, SLATE
 
-LEVEL_ICONS = {BudgetLevel.OK: "🟢", BudgetLevel.WARNING: "🟡", BudgetLevel.OVER: "🔴"}
-SEVERITY_BOXES = {
-    Severity.CRITICAL: st.error,
-    Severity.WARNING: st.warning,
-    Severity.INFO: st.info,
-    Severity.POSITIVE: st.success,
+LEVEL_COLORS = {BudgetLevel.OK: INK, BudgetLevel.WARNING: OCHRE, BudgetLevel.OVER: BRICK}
+
+# Not kartlarının tonları: (etiket, vurgu rengi, yarı saydam zemin)
+TONES = {
+    "critical": ("Dikkat", BRICK, "rgba(181, 83, 75, 0.09)"),
+    "warning": ("Uyarı", OCHRE, "rgba(192, 138, 46, 0.10)"),
+    "info": ("Bilgi", SLATE, "rgba(62, 110, 142, 0.08)"),
+    "positive": ("İyi haber", SAGE, "rgba(63, 125, 92, 0.09)"),
+    "neutral": ("Not", MUTED, "rgba(142, 138, 130, 0.10)"),
+}
+SEVERITY_TONES = {
+    Severity.CRITICAL: "critical",
+    Severity.WARNING: "warning",
+    Severity.INFO: "info",
+    Severity.POSITIVE: "positive",
 }
 
 
 # ---------------------------------------------------------------------------
 # Başlık ve seçiciler
 # ---------------------------------------------------------------------------
-def page_header(title: str, question: str | None = None) -> None:
-    """Sayfa başlığı ve sayfanın cevap verdiği soru."""
+def page_header(title: str, kicker: str | None = None, lead: str | None = None) -> None:
+    """Sayfa başlığı: üstte küçük bir bağlam etiketi, altta kısa açıklama."""
+    if kicker:
+        st.markdown(f'<div class="pp-kicker">{html.escape(kicker)}</div>', unsafe_allow_html=True)
     st.title(title)
-    if question:
-        st.caption(question)
+    if lead:
+        st.markdown(f'<p class="pp-lead">{html.escape(lead)}</p>', unsafe_allow_html=True)
 
 
 def available_months(services: ServiceContainer, extra_past: int = 0) -> list[str]:
@@ -50,15 +69,20 @@ def month_select(label: str, months: list[str], key: str, default: str | None = 
     return st.selectbox(label, months, index=index, format_func=format_month, key=key)
 
 
+def category_name(categories: dict[str, Category], category_id: str) -> str:
+    """Kategori adı (bilinmeyen kimlikte kimliğin kendisi)."""
+    category = categories.get(category_id)
+    return category.name if category else category_id
+
+
 def category_formatter(categories: dict[str, Category]) -> Callable[[str], str]:
-    """Kategori kimliğini "🛒 Market" biçiminde gösteren fonksiyon."""
+    """Seçicilerde ve tablolarda kategori adını gösteren fonksiyon."""
 
     def formatter(category_id: str) -> str:
         category = categories.get(category_id)
         if category is None:
             return category_id
-        suffix = " (arşivde)" if category.archived else ""
-        return f"{category.label}{suffix}"
+        return f"{category.name} (arşivde)" if category.archived else category.name
 
     return formatter
 
@@ -70,7 +94,7 @@ def kind_selector(key: str, label: str = "Tür") -> TransactionKind:
 
 
 # ---------------------------------------------------------------------------
-# Kartlar ve çubuklar
+# Kartlar, çubuklar, notlar
 # ---------------------------------------------------------------------------
 def _delta_text(current: int, previous: int, comparison: str) -> str | None:
     change = compute_change(current, previous)
@@ -91,20 +115,20 @@ def summary_cards(
     """
     columns = st.columns(4)
     columns[0].metric(
-        "Toplam gelir",
+        "Gelir",
         format_amount(summary.income),
         _delta_text(summary.income, previous.income, comparison),
         border=True,
     )
     columns[1].metric(
-        "Toplam gider",
+        "Gider",
         format_amount(summary.expense),
         _delta_text(summary.expense, previous.expense, comparison),
         delta_color="inverse",
         border=True,
     )
     columns[2].metric(
-        "Net",
+        "Kalan",
         format_amount(summary.net, signed=True),
         f"{format_amount(summary.net - previous.net, signed=True)} {comparison}",
         border=True,
@@ -117,41 +141,72 @@ def summary_cards(
         delta = f"{sign}{abs(points):.1f} puan {comparison}".replace(".", ",")
     columns[3].metric(
         "Tasarruf oranı",
-        format_percent(rate) if rate is not None else "hesaplanamaz",
+        format_percent(rate) if rate is not None else "—",
         delta,
         border=True,
-        help="Net / gelir. Gelir yoksa hesaplanamaz.",
+        help="Kalan / gelir. O ay gelir yoksa hesaplanamaz.",
     )
 
 
 def budget_bars(statuses: list[BudgetStatus], categories: dict[str, Category]) -> None:
-    """Kategori bütçe ilerleme çubukları (yeşil / sarı / kırmızı)."""
+    """Kategori bütçe çubukları: renk noktası, harcanan/limit, kalan ya da aşım."""
     if not statuses:
-        st.info("Bu ay için bütçe tanımlanmamış. Bütçeler sayfasından limit belirleyebilirsin.")
+        note(
+            "Bu ay için bütçe yok",
+            "Bütçeler sayfasından kategorilere aylık limit koyabilirsin.",
+            "neutral",
+        )
         return
+    rows = []
     for status in statuses:
         category = categories.get(status.category_id)
-        name = category.label if category else status.category_id
-        text = (
-            f"{LEVEL_ICONS[status.level]} **{name}** — {format_amount(status.spent)} / "
-            f"{format_amount(status.limit)} ({format_percent(status.ratio)})"
+        dot = category.color if category else MUTED
+        width = min(status.ratio, Decimal(1)) * 100
+        if status.level is BudgetLevel.OVER:
+            remark = (
+                f'<div class="pp-budget-note over">{format_amount(-status.remaining)} aşıldı</div>'
+            )
+        else:
+            remark = (
+                f'<div class="pp-budget-note">{format_percent(status.ratio)} kullanıldı · '
+                f"{format_amount(status.remaining)} kaldı</div>"
+            )
+        rows.append(
+            '<div><div class="pp-budget-head">'
+            f'<span class="pp-dot" style="background:{dot}"></span>'
+            f'<span class="pp-budget-name">'
+            f"{html.escape(category_name(categories, status.category_id))}</span>"
+            f'<span class="pp-budget-amount">{format_amount(status.spent)} / '
+            f"{format_amount(status.limit)}</span></div>"
+            f'<div class="pp-track"><div class="pp-fill" style="width:{width:.1f}%;'
+            f'background:{LEVEL_COLORS[status.level]}"></div></div>{remark}</div>'
         )
-        st.markdown(text)
-        st.progress(float(min(status.ratio, Decimal(1))))
+    st.markdown(f'<div class="pp-budget">{"".join(rows)}</div>', unsafe_allow_html=True)
+
+
+def note(title: str, body: str, tone: str = "info", tag: str | None = None) -> None:
+    """Sol kenarı renkli, sade bir not kartı."""
+    label, accent, wash = TONES[tone]
+    st.markdown(
+        f'<div class="pp-note" style="--pp-accent:{accent};--pp-wash:{wash}">'
+        f'<div class="pp-note-tag">{html.escape(tag or label)}</div>'
+        f'<div class="pp-note-title">{html.escape(title)}</div>'
+        f'<div class="pp-note-body">{html.escape(body)}</div></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def insight_box(insight: Insight) -> None:
-    """İçgörüyü önem derecesine uygun renkli bir kutuda gösterir."""
-    box = SEVERITY_BOXES[insight.severity]
-    box(f"**{insight.title}**  \n{insight.message}", icon=insight.severity.icon)
+    """Öneriyi önem derecesine uygun tonda bir not kartı olarak gösterir."""
+    note(insight.title, insight.message, SEVERITY_TONES[insight.severity])
 
 
 def system_warnings(services: ServiceContainer, *, include_cpi: bool = True) -> None:
     """Yedekten kurtarma, okunamayan dosya ve örnek TÜFE gibi sistem uyarıları."""
     for message in services.repo.warnings:
-        st.warning(message, icon="🛟")
+        note("Veri dosyası", message, "warning")
     if include_cpi and services.inflation.get_cpi().is_sample:
-        st.info(SAMPLE_CPI_WARNING, icon="ℹ️")
+        st.caption(SAMPLE_CPI_WARNING)
 
 
 # ---------------------------------------------------------------------------
@@ -165,7 +220,6 @@ def transactions_frame(
     return pd.DataFrame(
         {
             "Tarih": [format_date(tx.date) for tx in transactions],
-            "Tür": [tx.kind.label for tx in transactions],
             "Kategori": [label(tx.category_id) for tx in transactions],
             "Açıklama": [tx.description for tx in transactions],
             "Tutar": [
@@ -195,7 +249,7 @@ def confirm_action(
             st.session_state[pending_key] = True
             st.rerun()
         return False
-    st.warning(prompt, icon="⚠️")
+    st.warning(prompt)
     yes, no = st.columns(2)
     if yes.button(confirm_label, key=f"{key}_yes", type="primary"):
         st.session_state[pending_key] = False
