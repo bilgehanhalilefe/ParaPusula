@@ -6,12 +6,15 @@ işlemleri kullanır. Somut sınıf servislerin constructor'ına verilir
 (Dependency Injection); böylece testlerde bellek içi repository kullanılır.
 
 Veri bir kez yüklenip bellekte tutulur. Servisler bellekteki ``AppData``
-nesnesini değiştirir ve ardından ``save()`` çağırır.
+nesnesini değiştirir ve ardından ``save()`` çağırır. Kayıt başarısız olursa
+bellek son kaydedilen hâline geri alınır; böylece kullanıcıya "kaydedilemedi"
+denen bir değişiklik sonraki kayıtla birlikte sessizce yazılmaz.
 """
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from parapusula.app_data import AppData, CpiData
 from parapusula.exceptions import StorageError
@@ -32,6 +35,7 @@ class Repository(ABC):
 
     def __init__(self) -> None:
         self._data: AppData | None = None
+        self._committed: dict[str, Any] | None = None
         self.warnings: list[str] = []
 
     # ------------------------------------------------------------------
@@ -41,27 +45,51 @@ class Repository(ABC):
         """Bellekteki veriyi verir; ilk çağrıda kaynaktan yükler."""
         if self._data is None:
             self._data = self._load()
+            self._committed = self._data.to_dict()
         return self._data
+
+    def refresh(self) -> bool:
+        """Kaynak dışarıda değiştiyse veriyi yeniden yükler; yüklendiyse ``True`` döner.
+
+        Arayüz bunu her çalıştırmanın başında çağırır. Paylaşılan bir kaynağı
+        olmayan repository'lerde yapılacak bir şey yoktur.
+        """
+        return False
+
+    def _rollback(self) -> None:
+        """Belleği son kaydedilen hâline döndürür."""
+        self._data = AppData.from_dict(self._committed) if self._committed is not None else None
 
     def save(self) -> None:
         """Bellekteki veriyi doğrulayıp kalıcı olarak kaydeder.
+
+        Hata olursa bellekteki değişiklik geri alınır.
 
         Raises:
             ValidationError: Veri tutarsızsa (hiçbir şey yazılmaz).
             StorageError: Yazma başarısız olursa.
         """
         data = self.get_data()
-        validate_app_data(data)
-        self._write(data)
+        self._save_or_rollback(data)
+
+    def _save_or_rollback(self, data: AppData) -> None:
+        try:
+            validate_app_data(data)
+            self._write(data)
+        except Exception:
+            self._rollback()
+            raise
+        self._committed = data.to_dict()
 
     def replace_data(self, data: AppData) -> None:
         """Bütün veriyi yenisiyle değiştirip kaydeder (geri yükleme, demo verisi).
 
         Yeni veri önce doğrulanır; geçersizse mevcut veriye dokunulmaz.
         """
+        self.get_data()
         validate_app_data(data)
         self._data = data
-        self._write(data)
+        self._save_or_rollback(data)
 
     def reload(self) -> AppData:
         """Bellekteki veriyi atıp kaynaktan yeniden yükler."""

@@ -11,7 +11,7 @@ import streamlit as st
 from parapusula.config import PUBLIC_DEMO_NOTICE, is_public_demo
 from parapusula.logging_setup import setup_logging
 from ui.state import get_services, ui_errors
-from ui.theme import inject_styles, sidebar_brand
+from ui.theme import FAVICON, inject_styles, show_logo
 
 PAGES_DIR = "ui/pages"
 
@@ -22,7 +22,7 @@ def _page(file: str, title: str, icon: str, *, default: bool = False) -> st.Page
 
 def main() -> None:
     """Sayfa ayarlarını yapar, servisleri kurar ve seçilen sayfayı çalıştırır."""
-    st.set_page_config(page_title="ParaPusula", page_icon=":material/explore:", layout="wide")
+    st.set_page_config(page_title="ParaPusula", page_icon=FAVICON, layout="wide")
     setup_logging()
     inject_styles()
     with ui_errors():
@@ -40,10 +40,13 @@ def main() -> None:
             _page("duzenli_islemler.py", "Düzenli ödemeler", "event_repeat"),
             _page("hedefler.py", "Hedefler", "flag"),
         ],
-        "Nereden kısabilirim?": [_page("oneriler.py", "Öneriler", "lightbulb")],
+        "Nereden kısabilirim?": [
+            _page("oneriler.py", "Öneriler", "lightbulb"),
+            _page("kisma_plani.py", "Kısma planı", "content_cut"),
+        ],
         "Uygulama": [_page("ayarlar.py", "Ayarlar", "tune")],
     }
-    sidebar_brand()
+    show_logo()
     if is_public_demo():
         st.sidebar.caption(PUBLIC_DEMO_NOTICE)
     navigation = st.navigation(pages)

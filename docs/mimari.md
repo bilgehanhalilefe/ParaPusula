@@ -108,6 +108,7 @@ classDiagram
         <<abstract>>
         +get_data() AppData
         +save()
+        +refresh() bool
         +replace_data(data)
         #_load()* AppData
         #_write(data)*
@@ -268,3 +269,6 @@ bir kez kurar ve `st.session_state["services"]` içinde tutar. İlk kurulumda
 vadesi gelen düzenli işlemler oluşturulur. Veri toptan değiştiğinde (demo
 yükleme, yedekten dönme, sıfırlama) `reset_services()` aynı repository ile
 servisleri yeniden kurar; böylece önbellekler (ör. TÜFE) tazelenir.
+
+`get_services()` her çalıştırmada `repo.refresh()` çağırır: başka bir sekmede kayıt
+yapıldıysa veri yeniden yüklenir (bkz. `kararlar.md` 23).

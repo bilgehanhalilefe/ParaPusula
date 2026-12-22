@@ -23,6 +23,7 @@ PAGES = [
     "ui/pages/duzenli_islemler.py",
     "ui/pages/hedefler.py",
     "ui/pages/oneriler.py",
+    "ui/pages/kisma_plani.py",
     "ui/pages/ayarlar.py",
 ]
 

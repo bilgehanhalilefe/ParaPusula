@@ -47,7 +47,7 @@ getirebilecek miyim, nereden kısabilirim?"
 ### 4. Çözüm: üç soru, üç sayfa grubu
 - **Param nereye gidiyor?** İşlemler, Analiz, Ekstre yükle
 - **Ay sonunu getirebilecek miyim?** Bütçeler, Düzenli ödemeler, Hedefler, ay sonu tahmini
-- **Nereden kısabilirim?** Öneriler (15 kurallı öneri motoru)
+- **Nereden kısabilirim?** Öneriler (15 kurallı öneri motoru), Kısma planı
 - Menü bu üç soruya göre gruplanmış.
 
 ### 5. Mimari
@@ -61,10 +61,14 @@ getirebilecek miyim, nereden kısabilirim?"
 - Para kuruş olarak `int`; neden `float` değil (`0.1 + 0.2` örneği).
 - JSON + atomik yazma (geçici dosya → `fsync` → `os.replace`).
 - Her kayıttan önce yedek, bozuk dosyada otomatik kurtarma.
+- İki sekme açıkken veri kaybı yok: dosya değiştiyse yeniden yüklenir.
 - Şema sürümü ve göç zinciri.
 
 ### 7. Analizler ve tahmin
 - Ay sonu tahmini formülü: düzenli + değişken + günlük hız × kalan gün.
+- Tek seferlik büyük harcama hıza katılmaz: 12.500 ₺'lik tamir tahmini 52.875 ₺
+  yerine 18.500 ₺ verir (`algoritmalar.md` 3.1).
+- Günlük pay: kalan para / kalan gün.
 - Gelecek ay: ağırlıklı hareketli ortalama (0,5 / 0,3 / 0,2).
 - Enflasyon düzeltmesi: reel = nominal × TÜFE[baz] / TÜFE[ay].
 - Haftanın günleri: **gün sayısına** bölme (neden işlem sayısı değil?).
@@ -84,10 +88,10 @@ getirebilecek miyim, nereden kısabilirim?"
 - Türkçe dil detayı: değişken kelimelere ek getirmeme ("Ulaşım'e" hatası).
 
 ### 10. Test ve kalite
-- 280'den fazla test, çekirdek pakette ~%99 satır kapsamı (eşik %85, zorunlu).
+- 330 test, çekirdek pakette ~%99 satır kapsamı (eşik %85, zorunlu).
 - Her öneri kuralı için tetiklenen ve tetiklenmeyen durum.
 - Demo verisinde yerleştirilen anomalilerin yakalandığını kanıtlayan test.
-- Arayüz duman testleri: 9 sayfa × (demo verisi + boş veri).
+- Arayüz duman testleri: 10 sayfa × (demo verisi + boş veri).
 - `ruff` ile lint ve biçim. `pytest` çıktısının ekran görüntüsü.
 
 ### 11. Sonuç ve gelecek çalışmalar
@@ -103,14 +107,14 @@ getirebilecek miyim, nereden kısabilirim?"
 Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
 
 **0:00 — Özet (1 dakika)**
-1. "Ayşe uygulamayı açtığında ilk bunu görüyor." Özet kartlarını göster:
-   gelir, gider, net, tasarruf oranı.
-2. Kartlardaki değişim etiketine dikkat çek: "Ay henüz bitmediği için geçen
+1. "Ayşe uygulamayı açtığında ilk bunu görüyor: bugün ne kadar harcayabilir."
+   Büyük rakamı ve sağdaki "geçen gün / harcanan para" çubuklarını göster.
+2. Gelir, gider, kalan ve tasarruf oranı altındaki değişim etiketine dikkat çek: "Ay henüz bitmediği için geçen
    ayın tamamıyla değil, **ilk N günüyle** karşılaştırıyoruz; yoksa her ay
    başında sahte 'harcama azaldı' derdi."
-3. **Ay sonu tahmini** kartını göster: "Bu hızla ay sonunu X ₺ artıyla/açıkla
+3. Sağdaki **ay sonu tahminini** göster: "Bu hızla ay sonunu X ₺ artıyla/açıkla
    kapatacaksın." Altındaki açıklamayı oku (günlük hız, kalan gün).
-4. Bütçe çubuklarını göster (yeşil/sarı/kırmızı) ve sağdaki ilk 3 öneriyi oku.
+4. Bütçe çubuklarını göster (dik çizgi bugünü gösterir) ve sağdaki ilk 3 öneriyi oku.
 
 **1:00 — İşlem ekleme (1 dakika)**
 5. Sol menüden **İşlemler**'e geç.
@@ -127,8 +131,8 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
     **Evet, eminim**. "Silme işlemleri iki adımlı."
 
 **2:30 — Analiz (1,5 dakika)**
-11. **Analiz** → **Kategoriler** sekmesi: halka grafik, aylık trend. Bir
-    dilimin üzerine gel: Türkçe biçimli tutar ve ₺.
+11. **Analiz** → **Kategoriler** sekmesi: sıralı dağılım, aylık trend. Bir
+    çubuğun üzerine gel: Türkçe biçimli tutar ve ₺. **Raporu indir (PDF)** ile raporu aç.
 12. Kategori × ay tablosu ve **değişim tablosu**: kırmızı artış, yeşil azalış.
     Ulaşım satırında her ay artışı göster: "Taksi kullanımı her ay artıyor."
 13. **Alışkanlıklar** sekmesi: haftanın günleri grafiği, hafta sonu oranı,
@@ -143,7 +147,8 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
 **4:00 — Öneriler (45 saniye)**
 16. **Öneriler** sayfası: önem derecesine göre gruplar (kritik, uyarı, bilgi,
     olumlu). Laptop hedefinin geride olduğunu, sabit gider yükünü ve hafta
-    sonu harcamasını oku.
+    sonu harcamasını oku. **Kısma planı**nda Yemek & Kafe'yi %20 kıs: laptop
+    hedefinin kaç ay öne geldiğini göster.
 
 **4:45 — İçe aktarma (1,5 dakika)**
 17. **Ekstre yükle** → `sample_data/ornek_ekstre.csv` dosyasını yükle.

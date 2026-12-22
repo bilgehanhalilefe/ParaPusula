@@ -1,4 +1,6 @@
-"""Bütçeler: kategori bazlı aylık limitler ve gerçekleşen harcamayla karşılaştırma."""
+"""Bütçeler: kategori bazlı aylık limitler, geçmişten öneri ve gerçekleşenle karşılaştırma."""
+
+from decimal import Decimal
 
 import pandas as pd
 import streamlit as st
@@ -9,6 +11,7 @@ from parapusula.models import Category
 from parapusula.services.analysis import category_totals
 from parapusula.services.budget_service import BudgetStatus
 from parapusula.services.container import ServiceContainer
+from parapusula.services.planning import suggest_limits
 from parapusula.utils.dates import format_month, month_key
 from parapusula.utils.money import amount_input_text, format_amount, format_percent, parse_amount
 from ui import charts
@@ -20,6 +23,7 @@ from ui.components import (
     month_select,
     note,
     page_header,
+    right_aligned,
 )
 from ui.state import flash, get_services, show_flash, ui_errors
 
@@ -69,7 +73,8 @@ def limit_editor(services: ServiceContainer, month: str) -> None:
             disabled=["Kategori"],
             column_config={
                 LIMIT_COLUMN: st.column_config.TextColumn(
-                    help="Örn. 1.500 ya da 1500,50. Boş bırakılan kategorinin limiti olmaz."
+                    alignment="right",
+                    help="Örn. 1.500 ya da 1500,50. Boş bırakılan kategorinin limiti olmaz.",
                 )
             },
             key=f"budget_editor_{month}",
@@ -85,6 +90,54 @@ def limit_editor(services: ServiceContainer, month: str) -> None:
             copied = services.budgets.copy_previous_month(month)
             flash(f"{len(copied)} kategorinin limiti geçen aydan kopyalandı.")
             st.rerun()
+
+
+def suggestion_panel(services: ServiceContainer, month: str) -> None:
+    """Geçmiş harcamadan limit önerisi; onaylanınca ayın bütçesine yazılır."""
+    with st.expander("Geçmişime göre limit öner"):
+        percent = st.slider(
+            "Ne kadar kısmak istiyorsun?",
+            min_value=0,
+            max_value=30,
+            value=10,
+            step=5,
+            format="%%%d",
+            key=f"suggest_cut_{month}",
+            help="Kira ve abonelik gibi düzenli ödemelere uygulanmaz.",
+        )
+        suggested = suggest_limits(services.frame(), month, Decimal(percent) / 100)
+        active = {c.id for c in services.categories.list_categories(TransactionKind.EXPENSE)}
+        suggested = {key: value for key, value in suggested.items() if key in active}
+        if not suggested:
+            st.caption("Öneri için bu aydan önce en az iki aylık harcama kaydı gerekiyor.")
+            return
+        categories = services.categories.category_map()
+        limits = services.budgets.effective_budget(month).limits
+        ordered = sorted(suggested, key=lambda key: suggested[key], reverse=True)
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    "Kategori": [category_name(categories, key) for key in ordered],
+                    "Şimdiki": [
+                        format_amount(limits[key]) if key in limits else "yok" for key in ordered
+                    ],
+                    "Önerilen": [format_amount(suggested[key]) for key in ordered],
+                }
+            ),
+            hide_index=True,
+            column_config=right_aligned("Şimdiki", "Önerilen"),
+        )
+        st.caption(
+            f"Toplam {format_amount(sum(suggested.values()))}. Son üç ayın ortanca harcaması "
+            "alındı, kısma payı düşüldü ve 50 ₺'nin katına yuvarlandı."
+        )
+        if st.button("Önerilen limitleri uygula", key=f"apply_suggestion_{month}"):
+            with ui_errors():
+                services.budgets.set_limits(month, {**limits, **suggested})
+                # Düzenleme tablosu eski değerleri hatırlamasın.
+                st.session_state.pop(f"budget_editor_{month}", None)
+                flash(f"{len(suggested)} kategoriye önerilen limit uygulandı.")
+                st.rerun()
 
 
 def comparison_table(statuses: list[BudgetStatus], categories: dict[str, Category]) -> None:
@@ -104,21 +157,22 @@ def comparison_table(statuses: list[BudgetStatus], categories: dict[str, Categor
     styled = table.style.map(
         lambda value: f"color: {colors[value]}; font-weight: 600", subset=["Durum"]
     )
-    st.dataframe(styled, hide_index=True)
+    st.dataframe(
+        styled,
+        hide_index=True,
+        column_config=right_aligned("Limit", "Harcanan", "Kalan", "Kullanım"),
+    )
 
 
-def comparison(services: ServiceContainer, month: str) -> None:
-    """Limit ve gerçekleşen harcama karşılaştırması."""
-    categories = services.categories.category_map()
-    statuses = services.budgets.statuses(month)
-    total = services.budgets.total_budget(month)
+def budget_totals(services: ServiceContainer, month: str) -> None:
+    """Toplam bütçe, toplam gider ve bütçenin gelire oranı."""
     spent_total = sum(category_totals(services.frame(), month).values())
     first, second, third = st.columns(3)
-    first.metric("Toplam bütçe", format_amount(total))
-    second.metric("Bu ay toplam gider", format_amount(spent_total))
+    first.metric("Toplam bütçe", format_amount(services.budgets.total_budget(month)))
+    second.metric("Toplam gider", format_amount(spent_total))
     ratio = services.budgets.budget_to_income_ratio(month)
     third.metric(
-        "Bütçe / ortalama gelir",
+        "Bütçenin gelire oranı",
         format_percent(ratio) if ratio is not None else "gelir yok",
         help="Toplam bütçenin son aylardaki ortalama gelire oranı. %100'ün üstü, "
         "bütçenin gelirden büyük olduğunu gösterir.",
@@ -126,21 +180,10 @@ def comparison(services: ServiceContainer, month: str) -> None:
     if ratio is not None and ratio > 1:
         note(
             "Bütçe gelirden büyük",
-            (
-                "Limitlerin toplamı ortalama aylık gelirini aşıyor; birkaç kategoriyi "
-                "kısmak gerekebilir."
-            ),
+            "Limitlerin toplamı ortalama aylık gelirini aşıyor; birkaç kategoriyi "
+            "kısmak gerekebilir.",
             "warning",
         )
-    if not statuses:
-        st.caption("Bu ay için tanımlı limit yok.")
-        return
-    comparison_table(statuses, categories)
-    st.plotly_chart(charts.budget_chart(statuses, categories), key="budget_chart")
-    st.caption(
-        f"Yeşil: eşiğin altında · sarı: limitin %{int(services.budgets.warning_ratio * 100)}'i ile "
-        "%100'ü arası · kırmızı: limit aşıldı. Eşiği Ayarlar'dan değiştirebilirsin."
-    )
 
 
 def render() -> None:
@@ -148,7 +191,6 @@ def render() -> None:
     services = get_services()
     page_header(
         "Bütçeler",
-        kicker="Ay sonunu getirebilecek miyim?",
         lead=(
             "Her kategoriye aylık bir üst sınır koy. Koymadığın ay, bir önceki ayın"
             " limitleri geçerli olur."
@@ -157,13 +199,27 @@ def render() -> None:
     show_flash()
     current = month_key(services.today())
     month = month_select("Ay", available_months(services), "budget_month", current)
-    left, right = st.columns([2, 3], gap="large")
+    budget_totals(services, month)
+    statuses = services.budgets.statuses(month)
+    categories = services.categories.category_map()
+    left, right = st.columns(2, gap="large")
     with left:
         st.subheader("Limitler")
         limit_editor(services, month)
+        suggestion_panel(services, month)
     with right:
         st.subheader("Limit ve gerçekleşen")
-        comparison(services, month)
+        if statuses:
+            st.plotly_chart(charts.budget_chart(statuses, categories), key="budget_chart")
+        else:
+            st.caption("Bu ay için tanımlı limit yok.")
+    if statuses:
+        st.subheader("Ayrıntı")
+        comparison_table(statuses, categories)
+        st.caption(
+            f"Limitin %{int(services.budgets.warning_ratio * 100)}'i harcandığında kategori "
+            "sınıra yakın sayılır. Bu eşiği Ayarlar'dan değiştirebilirsin."
+        )
 
 
 with ui_errors():

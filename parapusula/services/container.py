@@ -11,15 +11,18 @@ from datetime import date
 import pandas as pd
 
 from parapusula.insights import Insight, InsightContext, InsightEngine, build_context
+from parapusula.services.allowance import DailyAllowance, daily_allowance
 from parapusula.services.budget_service import BudgetService
 from parapusula.services.categorization import CategorizationRuleService
 from parapusula.services.category_service import CategoryService
 from parapusula.services.common import Clock, system_clock
+from parapusula.services.forecast import MonthEndForecast, month_end_forecast
 from parapusula.services.frames import transactions_to_frame
 from parapusula.services.goal_service import GoalService
 from parapusula.services.importer import ImportService
 from parapusula.services.inflation import InflationService
 from parapusula.services.recurring_service import RecurringService
+from parapusula.services.report import build_monthly_report
 from parapusula.services.transaction_service import TransactionService
 from parapusula.storage.base import Repository
 
@@ -59,6 +62,21 @@ class ServiceContainer:
     def insights(self, month: str) -> list[Insight]:
         """Seçilen ayın içgörüleri (önceliğe göre sıralı)."""
         return self.engine.run(self.insight_context(month))
+
+    def month_end_forecast(self) -> MonthEndForecast:
+        """İçinde bulunulan ayın ay sonu tahmini."""
+        return month_end_forecast(self.frame(), self.recurring.list_rules(), self.today())
+
+    def daily_allowance(self) -> DailyAllowance:
+        """Bugün harcanabilecek pay."""
+        return daily_allowance(
+            self.frame(), self.month_end_forecast(), self.goals.all_progress(), self.today()
+        )
+
+    def monthly_report(self, month: str) -> bytes:
+        """Ayın PDF raporu."""
+        context = self.insight_context(month)
+        return build_monthly_report(context, self.engine.run(context))
 
 
 def build_services(repo: Repository, clock: Clock = system_clock) -> ServiceContainer:

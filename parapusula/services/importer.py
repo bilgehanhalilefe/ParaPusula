@@ -10,6 +10,12 @@ arasında satırın kaçıncı olduğudur (0, 1, 2...). Böylece:
   için hepsi atlanır.
 * Tek bir ekstrede aynı gün aynı tutarda iki otobüs bileti gibi birebir aynı
   iki satır varsa özetleri farklı olur (sıra 0 ve 1) ve ikisi de eklenir.
+
+Uygulamada zaten olan kayıtlar: Yurt ücreti hem düzenli ödeme kuralından hem
+ekstreden gelebilir. Tür ve tutarı aynı, tarihi yakın bir kayıt varsa satır
+"zaten var" sayılır ve varsayılan olarak eklenmez; kullanıcı önizlemede yine de
+ekleyebilir. Eklenmeyen satırın özeti var olan kayda yazılır, böylece aynı
+ekstre bir daha yüklendiğinde satır doğrudan mükerrer görünür.
 """
 
 import hashlib
@@ -17,7 +23,7 @@ import logging
 from dataclasses import dataclass, replace
 from datetime import date
 
-from parapusula.config import MAX_DESCRIPTION_LENGTH
+from parapusula.config import IMPORT_MATCH_DAYS, MANUAL_MATCH_DAYS, MAX_DESCRIPTION_LENGTH
 from parapusula.defaults import OTHER_EXPENSE_CATEGORY_ID, OTHER_INCOME_CATEGORY_ID
 from parapusula.enums import PaymentMethod, TransactionKind, TransactionSource
 from parapusula.exceptions import ParaPusulaError, ValidationError
@@ -56,11 +62,19 @@ class PreviewRow:
     import_hash: str | None
     is_duplicate: bool
     error: str | None = None
+    matched_id: str | None = None
+    matched_name: str | None = None
+    selected: bool = True
 
     @property
     def importable(self) -> bool:
         """Satır eklenebilir mi (hatasız ve mükerrer değil)."""
         return self.error is None and not self.is_duplicate
+
+    @property
+    def will_import(self) -> bool:
+        """Kaydedildiğinde bu satır yeni bir işlem olarak eklenecek mi."""
+        return self.importable and self.selected
 
 
 @dataclass(frozen=True)
@@ -71,6 +85,7 @@ class ImportResult:
     duplicates: int
     uncategorized: int
     errors: int
+    matched: int = 0
 
 
 def compute_import_hash(day: date, signed_amount: int, description: str, occurrence: int) -> str:
@@ -94,7 +109,7 @@ def build_preview(
     mapping.validate(statement.columns)
     occurrences: dict[tuple[date, int, str], int] = {}
     preview: list[PreviewRow] = []
-    for index, cells in enumerate(statement.rows, start=2):
+    for index, cells in enumerate(statement.rows, start=statement.first_row_number):
         row = dict(zip(statement.columns, cells, strict=True))
         description = row[mapping.description_column].strip()[:MAX_DESCRIPTION_LENGTH]
         try:
@@ -127,6 +142,47 @@ def build_preview(
     return preview
 
 
+def match_existing(rows: list[PreviewRow], transactions: list[Transaction]) -> list[PreviewRow]:
+    """Uygulamada elle ya da düzenli ödemeyle zaten kayıtlı satırları işaretler.
+
+    Eşleşme bire birdir: elle girilmiş tek bir otobüs bileti, ekstredeki aynı
+    tutarlı iki biletten yalnızca birini karşılar. En yakın tarihli çift önce eşleşir.
+    """
+    tolerance = {
+        TransactionSource.RECURRING: IMPORT_MATCH_DAYS,
+        TransactionSource.MANUAL: MANUAL_MATCH_DAYS,
+    }
+    pairs = sorted(
+        (
+            (abs((tx.date - row.date).days), index, position)
+            for index, row in enumerate(rows)
+            if row.importable and row.date is not None
+            for position, tx in enumerate(transactions)
+            if tx.source in tolerance
+            and tx.import_hash is None
+            and tx.kind is row.kind
+            and tx.amount == row.amount
+            and abs((tx.date - row.date).days) <= tolerance[tx.source]
+        ),
+    )
+    result = list(rows)
+    used_rows: set[int] = set()
+    used_transactions: set[int] = set()
+    for _, index, position in pairs:
+        if index in used_rows or position in used_transactions:
+            continue
+        used_rows.add(index)
+        used_transactions.add(position)
+        tx = transactions[position]
+        result[index] = replace(
+            rows[index],
+            matched_id=tx.id,
+            matched_name=tx.description or tx.source.label,
+            selected=False,
+        )
+    return result
+
+
 class ImportService:
     """Ekstre içe aktarma servisi.
 
@@ -147,13 +203,14 @@ class ImportService:
         """Önizleme satırlarını üretir."""
         data = self._repo.get_data()
         categorizer = Categorizer(data.categorization_rules, data.category_map())
-        return build_preview(
+        rows = build_preview(
             statement,
             mapping,
             categorizer,
             self._transactions.existing_import_hashes(),
             self._clock(),
         )
+        return match_existing(rows, data.transactions)
 
     @staticmethod
     def with_category(row: PreviewRow, category_id: str) -> PreviewRow:
@@ -161,6 +218,11 @@ class ImportService:
         if category_id == row.category_id:
             return row
         return replace(row, category_id=category_id, rule_id=None)
+
+    @staticmethod
+    def with_selection(row: PreviewRow, selected: bool) -> PreviewRow:
+        """Kullanıcının önizlemedeki "Ekle" seçimiyle satırın kopyasını verir."""
+        return replace(row, selected=selected)
 
     def commit(self, rows: list[PreviewRow]) -> ImportResult:
         """Eklenebilir satırları tek kayıtta işlem olarak ekler.
@@ -174,8 +236,16 @@ class ImportService:
         existing = self._transactions.existing_import_hashes()
         new_transactions: list[Transaction] = []
         duplicates = sum(1 for row in rows if row.is_duplicate)
+        matched = 0
+        by_id = {tx.id: tx for tx in self._repo.get_data().transactions}
         for row in rows:
             if not row.importable:
+                continue
+            if not row.selected:
+                known = by_id.get(row.matched_id or "")
+                if known is not None and known.import_hash is None:
+                    known.import_hash = row.import_hash
+                    matched += 1
                 continue
             if row.import_hash in existing:
                 duplicates += 1
@@ -193,11 +263,14 @@ class ImportService:
                 )
             )
         self._transactions.add_many(new_transactions)
+        if matched and not new_transactions:
+            self._repo.save()
         result = ImportResult(
             added=len(new_transactions),
             duplicates=duplicates,
             uncategorized=sum(1 for tx in new_transactions if tx.category_id in UNCATEGORIZED_IDS),
             errors=sum(1 for row in rows if row.error),
+            matched=matched,
         )
         logger.info("Ekstre içe aktarıldı: %s", result)
         return result

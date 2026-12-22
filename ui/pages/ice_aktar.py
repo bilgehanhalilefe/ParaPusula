@@ -16,7 +16,7 @@ from parapusula.services.statement_reader import (
 )
 from parapusula.utils.dates import format_date
 from parapusula.utils.money import format_amount
-from ui.components import page_header
+from ui.components import note, page_header
 from ui.state import flash, get_services, show_flash, ui_errors
 
 STATEMENT_KEY = "import_statement"
@@ -44,6 +44,8 @@ def _status(row: PreviewRow) -> str:
         return f"Hata: {row.error}"
     if row.is_duplicate:
         return "Zaten kayıtlı"
+    if row.matched_id:
+        return f"Uygulamada var: {row.matched_name}"
     return "Eklenecek"
 
 
@@ -57,7 +59,7 @@ def mapping_form(statement: RawStatement) -> ColumnMapping | None:
     columns = statement.columns
     optional = [NONE_OPTION, *columns]
     with st.form("mapping_form", border=True):
-        st.markdown("**Sütun eşleme** — önerilen eşleme otomatik seçildi, kontrol et.")
+        st.markdown("**Sütun eşleme.** Önerilen eşleme otomatik seçildi, kontrol et.")
         first, second, third = st.columns(3)
         date_column = first.selectbox(
             "Tarih sütunu", columns, index=_index(columns, suggestion and suggestion.date_column)
@@ -115,6 +117,7 @@ def preview_editor(services: ServiceContainer, rows: list[PreviewRow]) -> list[P
     by_label = {label: category_id for category_id, label in labels.items()}
     table = pd.DataFrame(
         {
+            "Ekle": [row.will_import for row in rows],
             "Satır": [row.row_number for row in rows],
             "Tarih": [format_date(row.date) if row.date else "—" for row in rows],
             "Açıklama": [row.description for row in rows],
@@ -133,17 +136,21 @@ def preview_editor(services: ServiceContainer, rows: list[PreviewRow]) -> list[P
         hide_index=True,
         disabled=["Satır", "Tarih", "Açıklama", "Tutar", "Durum"],
         column_config={
+            "Tutar": st.column_config.TextColumn(alignment="right"),
+            "Ekle": st.column_config.CheckboxColumn(width="small"),
             "Kategori": st.column_config.SelectboxColumn(
                 options=list(labels.values()), required=True, width="medium"
-            )
+            ),
         },
         key=f"preview_editor_{st.session_state.get(VERSION_KEY, 0)}",
     )
     result: list[PreviewRow] = []
-    for row, label in zip(rows, edited["Kategori"], strict=True):
+    for row, label, selected in zip(rows, edited["Kategori"], edited["Ekle"], strict=True):
         category_id = by_label.get(label) if isinstance(label, str) else None
         if row.importable and category_id:
             row = services.importer.with_category(row, category_id)
+        if row.importable:
+            row = services.importer.with_selection(row, bool(selected))
         result.append(row)
     return result
 
@@ -192,7 +199,6 @@ def render() -> None:
     services = get_services()
     page_header(
         "Ekstre yükle",
-        kicker="Param nereye gidiyor?",
         lead=(
             "Bankandan indirdiğin CSV ya da Excel dosyasını yükle; satırlar "
             "kategorilere ayrılır, daha önce eklenenler atlanır."
@@ -200,7 +206,8 @@ def render() -> None:
     )
     show_flash()
     st.caption(
-        "Desteklenen dosyalar: .csv (UTF-8 ya da Windows-1254, ; veya , ayraçlı) ve .xlsx. "
+        "Desteklenen dosyalar: .csv ve .xlsx. Tablodan önceki hesap bilgisi "
+        "satırları kendiliğinden atlanır. "
         "Örnek dosya: sample_data/ornek_ekstre.csv"
     )
     upload = st.file_uploader("Ekstre dosyası", type=["csv", "xlsx"])
@@ -229,22 +236,34 @@ def render() -> None:
     if PREVIEW_KEY not in st.session_state:
         return
     rows: list[PreviewRow] = st.session_state[PREVIEW_KEY][1]
-    new_count = sum(1 for row in rows if row.importable)
+    matched = sum(1 for row in rows if row.matched_id)
     duplicates = sum(1 for row in rows if row.is_duplicate)
     errors = sum(1 for row in rows if row.error)
     st.subheader("Önizleme")
-    first, second, third = st.columns(3)
-    first.metric("Eklenecek", new_count)
-    second.metric("Zaten kayıtlı", duplicates)
-    third.metric("Hatalı satır", errors)
+    summary = st.columns(3)
+    if matched:
+        note(
+            f"{matched} satır uygulamada zaten var gibi görünüyor",
+            "Aynı tutarda ve yakın tarihte, elle ya da düzenli ödemeyle girilmiş bir kayıt "
+            'bulundu. Çift sayılmasın diye seçilmedi; farklı bir harcamaysa "Ekle" kutusunu '
+            "işaretle.",
+            "warning",
+        )
     edited = preview_editor(services, rows)
+    new_count = sum(1 for row in edited if row.will_import)
+    summary[0].metric("Eklenecek", new_count)
+    summary[1].metric("Zaten kayıtlı", duplicates + matched)
+    summary[2].metric("Hatalı satır", errors)
     rule_from_correction(services, rows, edited)
-    if st.button(f"{new_count} işlemi kaydet", type="primary", disabled=new_count == 0):
+    save_label = f"{new_count} işlemi kaydet" if new_count else "Eşleşmeleri kaydet"
+    if st.button(save_label, type="primary", disabled=not new_count and not matched):
         with ui_errors():
             result = services.importer.commit(edited)
             message = f"{result.added} işlem eklendi."
             if result.duplicates:
                 message += f" {result.duplicates} mükerrer satır atlandı."
+            if result.matched:
+                message += f" {result.matched} satır var olan kayıtla eşleştirildi."
             if result.errors:
                 message += f" {result.errors} hatalı satır eklenmedi."
             flash(message)

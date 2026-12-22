@@ -172,3 +172,30 @@ def test_public_demo_gives_each_visitor_separate_data(monkeypatch: pytest.Monkey
     assert_clean(first)
     assert not first_repo.get_data().transactions
     assert second_repo.get_data().transactions
+
+
+def test_apply_suggested_limits() -> None:
+    services = make_services(with_demo=True)
+    current = month_key(TODAY)
+    app = run_app(services, "ui/pages/butceler.py")
+    app.button(key=f"apply_suggestion_{current}").click().run()
+    assert_clean(app)
+    limits = services.repo.get_data().budgets[current]
+    assert limits["kira_yurt"] == 500_000  # düzenli ödeme kısılmaz
+    assert limits["market"] % 5_000 == 0
+
+
+def test_cut_plan_updates_savings() -> None:
+    services = make_services(with_demo=True)
+    app = run_app(services, "ui/pages/kisma_plani.py")
+    assert app.metric[0].value == "0,00 ₺"
+    app.slider(key="cut_yemek_kafe").set_value(20).run()
+    assert_clean(app)
+    assert app.metric[0].value != "0,00 ₺"
+
+
+def test_dashboard_shows_daily_allowance() -> None:
+    services = make_services(with_demo=True)
+    app = run_app(services)
+    assert_clean(app)
+    assert any("pp-today-figure" in block.value for block in app.markdown)

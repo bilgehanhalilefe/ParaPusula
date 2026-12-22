@@ -61,6 +61,9 @@ def get_services() -> ServiceContainer:
             if created:
                 flash(f"Vadesi gelen {len(created)} düzenli işlem otomatik oluşturuldu.", "info")
         st.session_state[_SERVICES_KEY] = services
+    elif st.session_state[_SERVICES_KEY].repo.refresh():
+        # Başka bir sekmede kayıt yapılmış: servis önbellekleri de yenilensin.
+        reset_services()
     return st.session_state[_SERVICES_KEY]
 
 

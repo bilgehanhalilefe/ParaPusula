@@ -6,6 +6,7 @@ tarih, açıklama ve işaretli tutara dönüştürülür (``parse_row``).
 """
 
 import io
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -16,9 +17,12 @@ from typing import Any
 from openpyxl import load_workbook
 
 from parapusula.exceptions import DataImportError, ValidationError
-from parapusula.services.csv_reading import read_csv_rows
+from parapusula.services.csv_reading import find_header_row, read_csv_rows
 from parapusula.utils.money import format_amount, parse_amount, round_to_kurus
 from parapusula.utils.text import normalize_for_match
+
+# "01.06.2026 14:30", "2026-06-01T14:30:05": saat kısmı kullanılmaz.
+_TIME_SUFFIX = re.compile(r"(?<=\d)[\sT-]+\d{1,2}[:.]\d{2}([:.]\d{2})?(\.\d+)?$")
 
 
 class DateFormat(StrEnum):
@@ -45,6 +49,7 @@ class RawStatement:
     encoding: str | None
     delimiter: str | None
     file_type: str
+    first_row_number: int = 2
 
 
 @dataclass(frozen=True)
@@ -119,7 +124,9 @@ def _read_xlsx(raw: bytes) -> list[list[str]]:
 
 
 def read_statement(raw: bytes, filename: str) -> RawStatement:
-    """CSV ya da XLSX ekstresini ham tabloya çevirir. İlk dolu satır başlık kabul edilir.
+    """CSV ya da XLSX ekstresini ham tabloya çevirir. Tarih ve tutar sütunlarını adlandıran
+    satır başlıktır; ondan önceki hesap bilgisi satırları atlanır. Böyle bir satır
+    yoksa ilk dolu satır başlık kabul edilir.
 
     Raises:
         DataImportError: Dosya türü desteklenmiyorsa, boşsa ya da okunamazsa.
@@ -132,12 +139,14 @@ def read_statement(raw: bytes, filename: str) -> RawStatement:
         rows = _read_xlsx(raw)
     else:
         raise DataImportError("Yalnızca .csv ve .xlsx dosyaları destekleniyor.")
+    skipped = find_header_row(rows) or 0
+    rows = rows[skipped:]
     if len(rows) < 2:
         raise DataImportError("Dosyada başlık satırından sonra veri yok.")
     header = [cell or f"Sütun {index + 1}" for index, cell in enumerate(rows[0])]
     width = len(header)
     body = [(row + [""] * width)[:width] for row in rows[1:]]
-    return RawStatement(header, body, encoding, delimiter, suffix.lstrip("."))
+    return RawStatement(header, body, encoding, delimiter, suffix.lstrip("."), skipped + 2)
 
 
 def suggest_mapping(columns: list[str]) -> ColumnMapping | None:
@@ -176,7 +185,7 @@ def parse_statement_date(text: str, date_format: DateFormat) -> date:
     Raises:
         ValidationError: Tarih anlaşılamazsa.
     """
-    value = text.strip()
+    value = _TIME_SUFFIX.sub("", text.strip())
     for pattern in (date_format.value, DateFormat.ISO.value):
         try:
             return datetime.strptime(value, pattern).date()

@@ -11,6 +11,10 @@ Güvenlik önlemleri:
 * **Kurtarma:** Dosya bozuksa ya da doğrulamadan geçmiyorsa en son geçerli
   yedek yüklenir ve kullanıcı uyarılır. Bozuk dosya silinmez, ayrı bir adla
   saklanır: veri asla sessizce silinmez.
+* **Birden çok sekme:** Her tarayıcı sekmesinin kendi repository'si vardır.
+  Dosyanın imzası (değişme zamanı, boyut) izlenir: ``refresh`` başka sekmede
+  yapılan değişiklikleri yükler, ``_write`` ise dosya bu arada değiştiyse
+  üzerine yazmayı reddeder. Hiçbir sekme ötekinin kaydını silemez.
 * **Kodlama:** Dosyalar her zaman ``encoding="utf-8"`` ile okunur ve yazılır.
 """
 
@@ -19,6 +23,7 @@ import logging
 import os
 import shutil
 import tempfile
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -38,6 +43,16 @@ logger = logging.getLogger(__name__)
 
 _BACKUP_PREFIX = "parapusula-"
 _TIMESTAMP_FORMAT = "%Y%m%d-%H%M%S-%f"
+# Streamlit'te her oturum aynı süreçte ayrı bir iş parçacığıdır; "değişti mi
+# diye bak, sonra yaz" adımları araya başka bir oturum girmeden çalışmalıdır.
+_FILE_LOCK = threading.RLock()
+
+CONFLICT_MESSAGE = (
+    "Veri başka bir sekmede değiştirildi, bu yüzden son işlemin kaydedilmedi. "
+    "Sayfa güncel veriyle yenilendi; işlemi tekrar yapabilirsin."
+)
+
+FileSignature = tuple[int, int, int]
 
 
 def atomic_write_text(path: Path, text: str) -> None:
@@ -97,20 +112,49 @@ class JsonRepository(Repository):
         self.keep_backups = keep_backups
         self.sample_cpi_file = Path(sample_cpi_file)
         self.recovered_from_backup = False
+        self._signature: FileSignature | None = None
+
+    # ------------------------------------------------------------------
+    # Başka oturumlarla eşgüdüm
+    # ------------------------------------------------------------------
+    def _file_signature(self) -> FileSignature | None:
+        try:
+            info = self.data_file.stat()
+        except FileNotFoundError:
+            return None
+        return (info.st_mtime_ns, info.st_size, info.st_ino)
+
+    def refresh(self) -> bool:
+        """Dosya başka bir oturumda değiştiyse yeniden yükler."""
+        with _FILE_LOCK:
+            if self._data is None or self._file_signature() == self._signature:
+                return False
+            self.reload()
+        logger.info("Veri başka bir oturumda değişmiş, yeniden yüklendi.")
+        return True
 
     # ------------------------------------------------------------------
     # Yükleme ve kurtarma
     # ------------------------------------------------------------------
     def _load(self) -> AppData:
+        with _FILE_LOCK:
+            data = self._load_file()
+            self._signature = self._file_signature()
+            return data
+
+    def _load_file(self) -> AppData:
         if not self.data_file.exists():
             logger.info("Veri dosyası yok, varsayılanlarla oluşturuluyor: %s", self.data_file)
             data = default_app_data()
-            self._write(data, backup=False)
+            self._write_file(data)
             return data
         try:
             return parse_app_data(_read_text(self.data_file))
         except ParaPusulaError as exc:
             logger.error("Veri dosyası okunamadı: %s", exc.user_message)
+            if isinstance(exc.__cause__, OSError):
+                # Dosya kilitli ya da erişim yok: içerik bozuk değildir, yedekle ezilmemeli.
+                raise
             return self._recover(exc)
 
     def _recover(self, error: ParaPusulaError) -> AppData:
@@ -122,7 +166,7 @@ class JsonRepository(Repository):
             except ParaPusulaError:
                 logger.warning("Yedek de geçersiz, atlanıyor: %s", backup.name)
                 continue
-            self._write(data, backup=False)
+            self._write_file(data)
             self.recovered_from_backup = True
             self.warnings.append(
                 f"Veri dosyası okunamadı ({error.user_message}). En son geçerli yedek "
@@ -133,7 +177,7 @@ class JsonRepository(Repository):
             return data
 
         data = default_app_data()
-        self._write(data, backup=False)
+        self._write_file(data)
         self.warnings.append(
             f"Veri dosyası okunamadı ({error.user_message}) ve geçerli bir yedek bulunamadı. "
             f"Boş veriyle başlandı; bozuk dosya '{corrupt_copy.name}' adıyla saklandı."
@@ -149,11 +193,18 @@ class JsonRepository(Repository):
     # ------------------------------------------------------------------
     # Yazma
     # ------------------------------------------------------------------
-    def _write(self, data: AppData, backup: bool = True) -> None:
-        text = serialize_app_data(data)
-        if backup and self.data_file.exists():
-            self.create_backup()
-        atomic_write_text(self.data_file, text)
+    def _write(self, data: AppData) -> None:
+        with _FILE_LOCK:
+            if self._signature is not None and self._file_signature() != self._signature:
+                self._committed = None  # geri alma, dosyadaki güncel veriyi yüklesin
+                raise StorageError(CONFLICT_MESSAGE)
+            if self.data_file.exists():
+                self.create_backup()
+            self._write_file(data)
+            self._signature = self._file_signature()
+
+    def _write_file(self, data: AppData) -> None:
+        atomic_write_text(self.data_file, serialize_app_data(data))
         logger.info("Veri kaydedildi (%d işlem).", len(data.transactions))
 
     # ------------------------------------------------------------------

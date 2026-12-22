@@ -292,33 +292,23 @@ giriş" farklı durumlar olduğu için eklendi.
 
 ## 20. Görsel kimlik
 
-- **Hazır görünümden uzaklaşmak:** Streamlit'in varsayılan kırmızı vurgu rengi,
-  renkli uyarı kutuları ve başlıklardaki emojiler, uygulamayı "şablondan çıkmış"
-  gösteriyordu. Yerine kâğıt tonlu bir arka plan, koyu yeşil ana renk ve soluk
-  (doygunluğu düşük) kategori renkleri seçildi. Grafikler, bütçe çubukları ve
-  notlar aynı paleti `ui/theme.py` üzerinden kullanır.
-- **Başlıklarda emoji yok:** Menüde Streamlit'in tek renkli Material simgeleri
-  kullanılıyor. Kategorilerin `icon` alanı spesifikasyon gereği duruyor ve
-  Ayarlar → Kategoriler'de düzenlenebiliyor (boş bırakılırsa varsayılan simge
-  atanır); ama grafiklerde ve listelerde kategoriler yalnızca adı ve rengiyle
-  gösteriliyor, böylece ekran sade kalıyor.
-- **Uyarı kutuları yerine notlar:** `st.success/warning/info` yerine sol kenarı
-  renkli, küçük etiketli `note()` kartları kullanılıyor; kayıt bildirimleri ve
-  silme onayları da bu kartlarla gösteriliyor. Hata mesajları (`st.error`)
-  bilinçli olarak korundu; kullanıcıyı durdurması gereken tek yer orası.
-- **Önem dereceleri simge ve renkle:** Öneri kartlarının etiketinde, rengin
-  yanında tek renkli küçük bir çizgi simge de var (kritik: üçgen içinde ünlem,
-  uyarı: daire içinde ünlem, bilgi: "i", olumlu: onay işareti). Spesifikasyon
-  "simge ve renkle" gruplamayı istiyor; renk körü bir kullanıcı da dereceyi
-  simgeden ve etiketten ayırt edebiliyor.
-- **Fontlar yerel:** Fraunces (başlık) ve IBM Plex Sans (metin) `static/fonts/`
-  altından sunuluyor. Google Fonts bağlantısı kullanılsaydı her açılışta
-  kullanıcının IP adresi üçüncü bir tarafa gidecekti; ayrıca internetsiz sunumda
-  font kaybolacaktı.
-- **Dil:** Menü grupları uygulamanın cevapladığı üç soruyla adlandırıldı ("Param
-  nereye gidiyor?", "Ay sonunu getirebilecek miyim?", "Nereden kısabilirim?").
-  Öneri metinlerindeki "Tebrikler!" gibi ünlemli ifadeler sade cümlelerle
-  değiştirildi.
+- **Çıkış noktası:** Banka hesap cüzdanı. Menü mürekkep mavisi bir kapak, sayfa beyaz,
+  bölümler kutularla değil ince cetvel çizgileriyle ayrılıyor. Kırmızı yalnızca aşım ve
+  açık için kullanılıyor; muhasebedeki kırmızı kalemle aynı anlamda.
+- **Tek yazı ailesi, Archivo:** Altı aday Türkçe harfler, ₺ simgesi ve rakam hizası için
+  yan yana denendi. Archivo'nun eşit genişlikte rakamları (tabular figures) var; tutarlar
+  alt alta basamak basamak hizalanıyor. Tablolarda tutar sütunları sağa yaslı.
+- **Halka grafik yerine sıralı çubuklar:** On dilimli bir halkada küçük paylar okunmuyordu.
+  Sıralı çubuklarda en büyük kalem ilk satırda ve tutar yanında yazıyor.
+- **Bugün çizgisi:** Bütçe çubuklarındaki dik çizgi ayın kaçta kaçının geçtiğini gösteriyor.
+  "%70 harcandı" tek başına iyi mi kötü mü belli değil; çizgiyle belli oluyor.
+- **Önem dereceleri simge ve renkle:** Renk körü bir kullanıcı dereceyi simgenin biçiminden,
+  ekran okuyucu kullanan biri gizli etiketten ayırt edebiliyor.
+- **Dış istek yok:** Yazı tipi, logo ve sekme simgesi yerel. Önceki sürümde sekme simgesi
+  `:material/explore:` olarak verilmişti; Streamlit bunu `fonts.gstatic.com` adresinden
+  çekiyordu. Yerel bir PNG ile değiştirildi ve tarayıcıda dışarı istek gitmediği doğrulandı.
+- **Kategori simgeleri:** `icon` alanı spesifikasyon gereği duruyor, ama listelerde
+  kategoriler adları ve küçük renk kareleriyle gösteriliyor.
 
 ## 21. Python 3.11 desteği ve sabit sürümler
 
@@ -354,3 +344,44 @@ giriş" farklı durumlar olduğu için eklendi.
   çağrıda okur. Streamlit Community Cloud'da değer "Secrets" bölümünden gelir
   ve Streamlit onu sunucu açılırken ortam değişkenine çevirir; modül içe
   aktarılırken okunan bir sabit bu sıralamaya bağımlı kalırdı.
+
+## 23. Birden çok sekme: iyimser kilitleme
+
+- **Sorun:** Her sekmenin kendi repository'si var ve kayıtta dosyanın tamamı yazılıyor. İki
+  sekme açıkken ikincinin kaydı birincinin eklediği işlemi siliyordu.
+- **Karar:** Repository dosyanın imzasını (değişme zamanı, boyut) tutar. Arayüz her
+  çalıştırmanın başında `refresh()` ile değişikliği yükler; `_write` dosya bu arada yine de
+  değiştiyse yazmayı reddeder ve kullanıcıdan işlemi tekrarlamasını ister. Bak-yaz adımları
+  süreç içi bir kilitle korunur.
+- **Alternatif:** SQLite. Asıl çözüm odur, ama tek kullanıcılı bir uygulamada dosya biçimini
+  değiştirmeye değmedi. Ayrı iki Streamlit süreci aynı anda yazarsa milisaniyelik bir
+  aralık kalır; bu durum kabul edildi.
+
+## 24. Başarısız kayıtta geri alma
+
+- **Sorun:** Servisler önce belleği değiştirip sonra kaydediyor. Disk hatasında kullanıcı
+  "kaydedilemedi" görüyordu, ama işlem bellekte kalıp sonraki kayıtla yazılıyordu.
+- **Karar:** `Repository` son kaydedilen hâli saklar; doğrulama ya da yazma hatasında belleği
+  ona döndürür. Tek yerde olduğu için bütün servisler kendiliğinden korunur.
+- Ayrıca erişilemeyen (kilitli) dosya artık bozuk sayılmaz ve yedekle ezilmez.
+
+## 25. Düzenli ödeme ile ekstrenin çakışması
+
+- **Karar:** Ekstredeki satırla aynı tür ve tutarda, en fazla 3 gün uzaklıkta bir düzenli
+  ödeme (elle girilmişse 1 gün) varsa satır seçilmeden gösterilir; kullanıcı isterse ekler.
+  Eşleşme bire birdir. Ters durumda da yeni işlem üretilmez, ekstredeki işlem kurala bağlanır.
+- **Neden kendiliğinden silinmiyor:** Aynı tutarda iki ayrı harcama mümkündür; son karar
+  kullanıcınındır.
+
+## 26. Durdurulan kural geriye dönük üretmez
+
+- **Karar:** Kural yeniden açılınca üretim o günden devam eder. Durdurulduğu aylarda ödeme
+  yapılmamıştır; eskiden bu aylar için sahte giderler oluşuyordu.
+
+## 27. PDF raporu: reportlab
+
+- **Alternatifler:** Tarayıcıdan yazdırmak (sonuç tarayıcıya göre değişir), HTML'den PDF
+  (ek sistem kütüphanesi ister).
+- **Gerekçe:** `reportlab` yalnızca `pip` ile kurulur ve Windows'ta da aynı çıktıyı verir.
+  Rapor yeni hesap yapmaz, öneri motorunun bağlamını (`InsightContext`) kullanır. PDF'in
+  yerleşik yazı tiplerinde "ğ", "ş", "ı" ve "₺" olmadığı için Archivo gömülür.

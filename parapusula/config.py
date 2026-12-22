@@ -21,6 +21,8 @@ BACKUP_DIR: Path = DATA_DIR / "backups"
 LOG_DIR: Path = Path(os.environ.get("PARAPUSULA_LOG_DIR") or PROJECT_ROOT / "logs")
 LOG_FILE_NAME: str = "app.log"
 SAMPLE_DATA_DIR: Path = PROJECT_ROOT / "sample_data"
+FONT_DIR: Path = PROJECT_ROOT / "static" / "fonts"
+IMAGE_DIR: Path = PROJECT_ROOT / "static" / "img"
 SAMPLE_CPI_FILE: Path = SAMPLE_DATA_DIR / "tufe_ornek.json"
 
 # ---------------------------------------------------------------------------
@@ -69,6 +71,9 @@ AVERAGE_INCOME_MONTHS: int = 3  # "ortalama gelir" hesabında kullanılan ay say
 # ---------------------------------------------------------------------------
 FORECAST_MIN_ELAPSED_DAYS: int = 5
 FORECAST_FALLBACK_MONTHS: int = 3
+# Bir haftalık olağan harcamayı tek başına aşan işlem "tek seferlik" sayılır.
+ONE_OFF_DAYS: int = 7
+ONE_OFF_MIN_OTHERS: int = 5  # karar vermek için gereken en az başka işlem sayısı
 NEXT_MONTH_WEIGHTS: tuple[Decimal, ...] = (Decimal("0.5"), Decimal("0.3"), Decimal("0.2"))
 NEXT_MONTH_MIN_MONTHS: int = 2
 
@@ -103,6 +108,15 @@ INSIGHT_OTHER_CATEGORY_SHARE: Decimal = Decimal("0.15")
 INSIGHT_MAX_ANOMALIES: int = 3
 INSIGHT_REAL_CHANGE_MIN: Decimal = Decimal("0.05")
 DASHBOARD_TOP_INSIGHTS: int = 3
+
+# ---------------------------------------------------------------------------
+# Ekstre eşleştirme, bütçe önerisi ve kısma planı
+# ---------------------------------------------------------------------------
+IMPORT_MATCH_DAYS: int = 3  # banka, düzenli ödemeyi hafta sonu yüzünden birkaç gün kaydırabilir
+MANUAL_MATCH_DAYS: int = 1
+SUGGESTION_MONTHS: int = 3
+SUGGESTION_MIN_MONTHS: int = 2
+SUGGESTION_ROUND_KURUS: int = 5_000  # öneriler 50 ₺'nin katına yukarı yuvarlanır
 
 # ---------------------------------------------------------------------------
 # Arayüz

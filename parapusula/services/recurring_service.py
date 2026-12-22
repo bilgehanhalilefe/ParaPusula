@@ -5,6 +5,10 @@ kez oluşmaz. Her kural en son hangi tarihe kadar üretildiğini
 ``last_generated`` alanında tutar; üretim bu tarihten sonraki günden başlar.
 Ek bir güvenlik olarak aynı kural ve aynı tarihli bir işlem zaten varsa
 yeniden üretilmez.
+
+Durdurulup yeniden açılan kural, durduğu dönem için geriye dönük işlem
+üretmez. Ekstreden gelmiş bir işlem zaten bu ödemeyse yenisi oluşturulmaz,
+var olan işlem kurala bağlanır.
 """
 
 import logging
@@ -14,6 +18,7 @@ from decimal import Decimal
 
 import pandas as pd
 
+from parapusula.config import IMPORT_MATCH_DAYS
 from parapusula.enums import Frequency, PaymentMethod, TransactionKind, TransactionSource
 from parapusula.exceptions import NotFoundError, ValidationError
 from parapusula.models import RecurringRule, Transaction
@@ -143,6 +148,10 @@ class RecurringService:
         merged = {**current.to_dict(), **changes, "id": current.id}
         updated = RecurringRule(**{key: merged[key] for key in merged})
         self._check_category(updated.category_id, updated.kind)
+        if updated.active and not current.active:
+            # Durdurulduğu dönemin ödemeleri yapılmadı; üretim bugünden devam eder.
+            yesterday = self._clock() - timedelta(days=1)
+            updated.last_generated = max(updated.last_generated or yesterday, yesterday)
         rules = self._repo.get_data().recurring_rules
         rules[rules.index(current)] = updated
         self._repo.save()
@@ -172,6 +181,11 @@ class RecurringService:
             (tx.recurring_rule_id, tx.date) for tx in data.transactions if tx.recurring_rule_id
         }
         created: list[Transaction] = []
+        unlinked = [
+            tx
+            for tx in data.transactions
+            if tx.source is TransactionSource.IMPORT and tx.recurring_rule_id is None
+        ]
         changed = False
         for rule in data.recurring_rules:
             if not rule.active:
@@ -180,7 +194,13 @@ class RecurringService:
                 rule.last_generated + timedelta(days=1) if rule.last_generated else rule.start_date
             )
             for day in occurrences(rule, start, today):
-                if (rule.id, day) not in existing:
+                imported = _matching_import(rule, day, unlinked)
+                if (rule.id, day) in existing:
+                    pass
+                elif imported is not None:
+                    imported.recurring_rule_id = rule.id
+                    unlinked.remove(imported)
+                else:
                     created.append(self._build_transaction(rule, day))
                 rule.last_generated = day
                 changed = True
@@ -224,6 +244,20 @@ class RecurringService:
         return compute_fixed_cost_load(
             data.recurring_rules, transactions_to_frame(data.transactions), today or self._clock()
         )
+
+
+def _matching_import(
+    rule: RecurringRule, day: date, imported: list[Transaction]
+) -> Transaction | None:
+    """Kuralın ``day`` tarihli ödemesi olabilecek, ekstreden gelmiş en yakın tarihli işlem."""
+    candidates = [
+        tx
+        for tx in imported
+        if tx.kind is rule.kind
+        and tx.amount == rule.amount
+        and abs((tx.date - day).days) <= IMPORT_MATCH_DAYS
+    ]
+    return min(candidates, key=lambda tx: abs((tx.date - day).days), default=None)
 
 
 def compute_fixed_cost_load(

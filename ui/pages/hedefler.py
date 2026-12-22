@@ -66,8 +66,8 @@ def goal_card(services: ServiceContainer, progress: GoalProgress) -> None:
     with st.container(border=True):
         st.subheader(goal.name)
         st.caption(
-            f"Hedef: {format_amount(goal.target_amount)} · "
-            f"Tarih: {format_date(goal.target_date)} · Durum: {progress.status.label}"
+            f"Hedef: {format_amount(goal.target_amount)}, "
+            f"tarih: {format_date(goal.target_date)}, durum: {progress.status.label}"
         )
         st.progress(
             float(progress.ratio),
@@ -125,7 +125,6 @@ def render() -> None:
     services = get_services()
     page_header(
         "Hedefler",
-        kicker="Ay sonunu getirebilecek miyim?",
         lead=(
             "Biriktirdiğin para hesabında kalır; katkılar yalnızca hangi hedefe "
             "ayrıldığını gösterir."

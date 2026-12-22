@@ -5,6 +5,8 @@ Ay sonu tahmini (yalnızca içinde bulunulan ay için):
     değişken   = bu ay şimdiye kadar yapılan düzenli olmayan giderler
     günlük hız = değişken / geçen gün sayısı
                  (geçen gün < 5 ise son 3 ayın günlük değişken ortalaması)
+                 tek seferlik büyük harcamalar (ör. telefon tamiri) toplamda
+                 kalır ama hıza katılmaz: her gün tekrarlanmaları beklenmez
     tahmini gider = düzenli + değişken + günlük hız × kalan gün
     tahmini net   = (şimdiye kadarki gelir + vadesi gelecek düzenli gelirler) − tahmini gider
 
@@ -24,6 +26,8 @@ from parapusula.config import (
     FORECAST_MIN_ELAPSED_DAYS,
     NEXT_MONTH_MIN_MONTHS,
     NEXT_MONTH_WEIGHTS,
+    ONE_OFF_DAYS,
+    ONE_OFF_MIN_OTHERS,
 )
 from parapusula.enums import TransactionKind
 from parapusula.models import RecurringRule
@@ -57,6 +61,7 @@ class MonthEndForecast:
     income_so_far: int
     expected_recurring_income: int
     projected_expense: int
+    one_off_expense: int = 0
 
     @property
     def projected_income(self) -> int:
@@ -85,6 +90,26 @@ def _variable(frame: pd.DataFrame) -> pd.DataFrame:
     return selected[~selected["is_recurring"]]
 
 
+def one_off_mask(frame: pd.DataFrame, days: int) -> pd.Series:
+    """Tek seferlik büyük harcamaları işaretler (``frame`` yalnızca değişken giderler).
+
+    Bir işlem, kendisi dışındaki harcamaların ``ONE_OFF_DAYS`` günlük
+    toplamından büyükse tek seferliktir. En büyükten başlanır ve bulunan her
+    işlem ortalamadan çıkarılır; böylece iki büyük harcama birbirini gizlemez.
+    Karşılaştıracak yeterli işlem yoksa hiçbir şey işaretlenmez.
+    """
+    mask = pd.Series(False, index=frame.index)
+    ordered = frame["amount"].sort_values(ascending=False)
+    rest, others = int(ordered.sum()), len(ordered)
+    for index, amount in ordered.items():
+        rest -= int(amount)
+        others -= 1
+        if others < ONE_OFF_MIN_OTHERS or int(amount) * days <= ONE_OFF_DAYS * rest:
+            break
+        mask.at[index] = True
+    return mask
+
+
 def fallback_daily_rate(frame: pd.DataFrame, month: str) -> Decimal | None:
     """Önceki 3 ayın günlük değişken harcama ortalaması (işlemi olan aylar üzerinden).
 
@@ -94,8 +119,9 @@ def fallback_daily_rate(frame: pd.DataFrame, month: str) -> Decimal | None:
     active = [m for m in months if not in_month(frame, m).empty]
     if not active:
         return None
-    spent = sum(total(_variable(in_month(frame, m))) for m in active)
     days = sum(days_in_month(*parse_month_key(m)) for m in active)
+    history = _variable(frame[frame["month"].isin(active)])
+    spent = total(history[~one_off_mask(history, days)])
     return Decimal(spent) / Decimal(days)
 
 
@@ -120,10 +146,12 @@ def month_end_forecast(
     recurring = due_recurring + _future_recurring(
         rules, TransactionKind.EXPENSE, tomorrow, last_day
     )
-    variable = total(_variable(month_frame))
+    variable_frame = _variable(month_frame)
+    variable = total(variable_frame)
+    one_off = _current_one_offs(frame, variable_frame, month, elapsed)
 
     used_fallback = False
-    rate = Decimal(variable) / Decimal(elapsed)
+    rate = Decimal(variable - one_off) / Decimal(elapsed)
     if elapsed < FORECAST_MIN_ELAPSED_DAYS:
         history_rate = fallback_daily_rate(frame, month)
         if history_rate is not None:
@@ -143,7 +171,43 @@ def month_end_forecast(
             rules, TransactionKind.INCOME, tomorrow, last_day
         ),
         projected_expense=projected,
+        one_off_expense=one_off,
     )
+
+
+def _current_one_offs(
+    frame: pd.DataFrame, variable_frame: pd.DataFrame, month: str, elapsed: int
+) -> int:
+    """Bu ayın tek seferlik harcamalarının toplamı.
+
+    Ay başında bu ayın işlemleri karar vermeye yetmez; bu yüzden önceki
+    ayların harcamalarıyla birlikte değerlendirilir.
+    """
+    months = [add_months(month, -offset) for offset in range(1, FORECAST_FALLBACK_MONTHS + 1)]
+    active = [m for m in months if not in_month(frame, m).empty]
+    pool = pd.concat([_variable(frame[frame["month"].isin(active)]), variable_frame])
+    days = elapsed + sum(days_in_month(*parse_month_key(m)) for m in active)
+    mask = one_off_mask(pool, days)
+    return total(variable_frame[mask.loc[variable_frame.index]])
+
+
+def typical_variable_spend(
+    frame: pd.DataFrame, current_month: str, months: int = FORECAST_FALLBACK_MONTHS
+) -> dict[str, int]:
+    """Kategorilerin olağan aylık değişken harcaması (son tam ayların ortalaması).
+
+    Düzenli ödemeler ve tek seferlik büyük harcamalar hariçtir; yani kullanıcının
+    gerçekten kısabileceği tutarı gösterir.
+    """
+    keys = [add_months(current_month, -offset) for offset in range(1, months + 1)]
+    active = [m for m in keys if not in_month(frame, m).empty]
+    if not active:
+        return {}
+    history = _variable(frame[frame["month"].isin(active)])
+    days = sum(days_in_month(*parse_month_key(m)) for m in active)
+    usual = history[~one_off_mask(history, days)]
+    grouped = usual.groupby("category_id")["amount"].sum().sort_values(ascending=False)
+    return {str(k): round_to_kurus(Decimal(int(v)) / len(active)) for k, v in grouped.items()}
 
 
 # ---------------------------------------------------------------------------

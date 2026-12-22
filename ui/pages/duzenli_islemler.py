@@ -15,7 +15,13 @@ from parapusula.utils.money import (
     parse_amount,
     round_to_kurus,
 )
-from ui.components import category_formatter, confirm_action, kind_selector, page_header
+from ui.components import (
+    category_formatter,
+    confirm_action,
+    kind_selector,
+    page_header,
+    right_aligned,
+)
 from ui.state import flash, get_services, show_flash, ui_errors
 
 DATE_FORMAT = "DD.MM.YYYY"
@@ -139,7 +145,6 @@ def render() -> None:
     services = get_services()
     page_header(
         "Düzenli ödemeler",
-        kicker="Ay sonunu getirebilecek miyim?",
         lead=(
             "Kira, abonelik, burs gibi her ay tekrar eden kalemleri bir kez "
             "tanımla; zamanı gelince kendiliğinden eklenir."
@@ -148,11 +153,10 @@ def render() -> None:
     show_flash()
     load = services.recurring.fixed_cost_load()
     first, second = st.columns(2)
-    first.metric("Aylık sabit gider", format_amount(load.monthly_total), border=True)
+    first.metric("Aylık sabit gider", format_amount(load.monthly_total))
     second.metric(
         "Sabit gider / ortalama gelir",
         format_percent(load.ratio) if load.ratio is not None else "gelir yok",
-        border=True,
         help="Gelirinin ne kadarının daha ay başında sabit giderlere ayrıldığını gösterir.",
     )
     with st.expander("Yeni düzenli ödeme ya da gelir", expanded=False):
@@ -166,6 +170,7 @@ def render() -> None:
     event = st.dataframe(
         rules_table(services, rules),
         hide_index=True,
+        column_config=right_aligned("Tutar", "Aylık karşılık"),
         on_select="rerun",
         selection_mode="single-row",
         key="rules_table",

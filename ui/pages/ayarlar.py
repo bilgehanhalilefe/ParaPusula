@@ -11,7 +11,7 @@ from ui.state import get_services, show_flash, ui_errors
 def render() -> None:
     """Sayfayı çizer."""
     services = get_services()
-    page_header("Ayarlar", kicker="Uygulama")
+    page_header("Ayarlar")
     show_flash()
     system_warnings(services, include_cpi=False)
     tabs = st.tabs(

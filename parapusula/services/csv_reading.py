@@ -9,8 +9,29 @@ import csv
 import io
 
 from parapusula.exceptions import DataImportError
+from parapusula.utils.text import normalize_for_match
 
-SUPPORTED_DELIMITERS: tuple[str, ...] = (";", ",")
+SUPPORTED_DELIMITERS: tuple[str, ...] = (";", ",", "\t", "|")
+HEADER_SEARCH_ROWS = 40
+_DATE_WORDS = ("tarih", "date")
+_AMOUNT_WORDS = ("tutar", "miktar", "amount", "borc", "alacak")
+
+
+def find_header_row(rows: list[list[str]]) -> int | None:
+    """Sütun başlıklarının olduğu satırın sırasını bulur.
+
+    Banka ekstreleri tablodan önce hesap sahibi, IBAN, dönem gibi satırlar
+    içerebilir. Başlık satırı, hem tarih hem tutar sütununu ayrı hücrelerde
+    adlandıran ilk satırdır. Bulunamazsa ``None``.
+    """
+    for index, row in enumerate(rows[:HEADER_SEARCH_ROWS]):
+        cells = [normalize_for_match(cell) for cell in row]
+        dates = {i for i, cell in enumerate(cells) if any(w in cell for w in _DATE_WORDS)}
+        amounts = {i for i, cell in enumerate(cells) if any(w in cell for w in _AMOUNT_WORDS)}
+        filled = sum(1 for cell in cells if cell)
+        if filled >= 3 and dates and amounts - dates:
+            return index
+    return None
 
 
 def detect_encoding(raw: bytes) -> str:
@@ -42,16 +63,25 @@ def _is_consistent(lines: list[str], delimiter: str) -> bool:
 
 
 def detect_delimiter(text: str) -> str:
-    """İlk satırlara bakarak ";" ya da "," ayırıcısını seçer.
+    """İlk satırlara bakarak ayırıcıyı (";", ",", sekme ya da "|") seçer.
+
+    Önce ekstre başlığını (tarih ve tutar sütunları) ayrı hücrelere bölebilen
+    ayırıcı aranır; tablodan önceki hesap bilgisi satırları böylece yanıltmaz.
+    Bulunamazsa tutarlılığa bakılır.
 
     Bir ayırıcı, başlığı birden çok sütuna bölüyorsa ve satırların çoğu
     başlıkla aynı sayıda sütun içeriyorsa "tutarlı" sayılır. Tırnak içindeki
     karakterler csv modülü tarafından doğru yorumlanır. İkisi de tutarlıysa
     ";" seçilir (Türkçe tutarlardaki virgüller yanıltmasın diye).
     """
-    lines = [line for line in text.splitlines() if line.strip()][:10]
+    lines = [line for line in text.splitlines() if line.strip()][:HEADER_SEARCH_ROWS]
     if not lines:
         raise DataImportError("Dosya boş.")
+    for delimiter in SUPPORTED_DELIMITERS:
+        rows = [next(csv.reader([line], delimiter=delimiter), []) for line in lines]
+        if find_header_row(rows) is not None:
+            return delimiter
+    lines = lines[:10]
     for delimiter in SUPPORTED_DELIMITERS:
         if _is_consistent(lines, delimiter):
             return delimiter

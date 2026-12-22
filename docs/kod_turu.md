@@ -48,8 +48,8 @@ anlatır.
 
 | Dosya | Görevi |
 |---|---|
-| `base.py` | `Repository` soyut sınıfı: `get_data`, `save`, `replace_data`, yedekleme arayüzü |
-| `json_repository.py` | Gerçek depolama: atomik yazma, yedek alma ve döndürme, bozuk dosyada kurtarma, TÜFE dosyası |
+| `base.py` | `Repository` soyut sınıfı: `get_data`, `save`, `refresh`, `replace_data`, başarısız kayıtta geri alma, yedekleme arayüzü |
+| `json_repository.py` | Gerçek depolama: atomik yazma, yedek alma ve döndürme, bozuk dosyada kurtarma, başka sekmedeki değişikliği algılama, TÜFE dosyası |
 | `memory_repository.py` | Testler için bellek içi depolama |
 | `serialization.py` | `AppData` ↔ JSON metni; okurken göç ve doğrulama |
 | `migrations.py` | Şema göç zinciri (v0 → v1 …) |
@@ -70,13 +70,16 @@ anlatır.
 | `recurring_service.py` | Düzenli kurallar, vadesi gelenlerin tekrarsız üretimi, yaklaşan ödemeler, sabit gider yükü |
 | `goal_service.py` | Hedefler, katkılar, ilerleme hesabı |
 | `analysis.py` | Aylık özet, değişim, kategori tabloları, haftanın günleri, ısı haritası, en büyük harcamalar |
-| `forecast.py` | Ay sonu tahmini ve gelecek ay tahmini |
+| `forecast.py` | Ay sonu ve gelecek ay tahmini, tek seferlik harcamaların ayıklanması |
+| `allowance.py` | Bugün harcanabilecek pay |
+| `planning.py` | Geçmişten limit önerisi ve kısma planı |
+| `report.py` | Aylık PDF raporu |
 | `anomaly.py` | Olağandışı işlem ve kategori-ay tespiti |
 | `inflation.py` | Reel tutar, TÜFE verisinin yönetimi ve içe aktarılması |
-| `csv_reading.py` | Kodlama ve ayırıcı algılama |
+| `csv_reading.py` | Kodlama, ayırıcı ve başlık satırı algılama |
 | `statement_reader.py` | CSV/XLSX ekstre okuma, sütun eşleme önerisi, tarih ve tutar ayrıştırma |
 | `categorization.py` | Anahtar kelime kurallarıyla otomatik kategori |
-| `importer.py` | İçe aktarma önizlemesi, mükerrer kontrolü, kaydetme |
+| `importer.py` | İçe aktarma önizlemesi, mükerrer kontrolü, var olan kayıtlarla eşleştirme, kaydetme |
 
 ### Öneri motoru: `parapusula/insights/`
 
@@ -103,9 +106,10 @@ anlatır.
 |---|---|
 | `app.py` | Sayfa ayarları, günlük kurulumu, `st.navigation` ile sayfa grupları |
 | `ui/state.py` | Servislerin oturumda tutulması, `build_repository()` (yerelde JSON dosyası, herkese açık deneme modunda oturum başına bellek içi demo), bildirim mesajları, `ui_errors()` hata yakalayıcı |
-| `ui/components.py` | Özet kartları, bütçe çubukları, öneri kutuları, işlem tablosu, iki adımlı onay |
-| `ui/charts.py` | Plotly grafikleri (Türkçe sayı biçimi, ₺'li etiketler, sabit kategori renkleri) |
-| `ui/pages/*.py` | Dokuz sayfa |
+| `ui/components.py` | Özet şeridi, bütçe ve dağılım çubukları, notlar, işlem tablosu, iki adımlı onay |
+| `ui/charts.py` | Plotly grafikleri (Türkçe sayı biçimi, ₺'li etiketler) |
+| `ui/theme.py` | Renk paleti, ortak CSS, logo |
+| `ui/pages/*.py` | On sayfa |
 | `ui/settings_categories.py`, `ui/settings_data.py` | Ayarlar sayfasının sekmeleri |
 
 ## Bir işlemin yolculuğu: formdan JSON dosyasına

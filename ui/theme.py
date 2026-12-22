@@ -1,127 +1,109 @@
-"""Görsel kimlik: renk paleti, sayfaya eklenen CSS ve kenar çubuğu logosu.
+"""Görsel kimlik: renk paleti, sayfaya eklenen CSS ve logo.
 
-Temel renkler ``.streamlit/config.toml`` içindeki temayla aynıdır. Elle
-çizilen bileşenler (bütçe çubukları, not kartları) hem açık hem koyu temada
-okunsun diye metin rengini temadan devralır; yalnızca vurgu renkleri ve yarı
-saydam zeminler burada tanımlıdır.
+Çıkış noktası banka hesap cüzdanıdır: mürekkep mavisi kapak (menü), beyaz
+sayfa, satırları ayıran ince çizgiler ve alt alta hizalanan rakamlar. Eksi
+tutarlar kırmızı yazılır. Temel renkler ``.streamlit/config.toml`` ile aynıdır.
 """
 
 import streamlit as st
 
-INK = "#2E6B5A"  # ana vurgu (koyu yeşil)
-BRICK = "#B5534B"  # aşım, açık, gider
-OCHRE = "#C08A2E"  # uyarı
-SAGE = "#3F7D5C"  # olumlu, gelir
-SLATE = "#3E6E8E"  # bilgi, net
-MUTED = "#8E8A82"  # nötr
+from parapusula.config import IMAGE_DIR
 
-INCOME_COLOR = SAGE
-EXPENSE_COLOR = BRICK
-NET_COLOR = SLATE
+# Grafik renkleri: açık ve koyu zeminin ikisinde de seçilebilen orta tonlar.
+INK = "#3D5CC4"  # ana renk
+INK_SOFT = "#A3B4E8"  # ikinci seri, ana rengin açığı
+RED = "#D0455A"  # aşım, açık
+AMBER = "#C4821F"  # sınıra yakın
+GREEN = "#2C9468"  # azalış, olumlu
+MUTED = "#8B93A5"  # nötr
 
-# Isı haritası: neredeyse saydamdan tuğla rengine (iki temada da çalışır).
-HEAT_SCALE = [[0.0, "rgba(181, 83, 75, 0.06)"], [1.0, "#9E4038"]]
+INCOME_COLOR = INK_SOFT
+EXPENSE_COLOR = INK
+NET_COLOR = RED
+
+# Isı haritası: neredeyse saydamdan ana renge (iki temada da çalışır).
+HEAT_SCALE = [[0.0, "rgba(61, 92, 196, 0.06)"], [1.0, "#2B469F"]]
+
+FAVICON = str(IMAGE_DIR / "favicon.png")
+
+# Metin renkleri zemine göre değişir; küçük yazıda da en az 4,5:1 karşıtlık verir.
+_LIGHT = (
+    "--pp-red:#C2263A;--pp-amber:#925600;--pp-green:#1B7F56;--pp-blue:#2447B8;--pp-soft:#5B6478"
+)
+_DARK = "--pp-red:#F0788A;--pp-amber:#E0A84E;--pp-green:#5CC297;--pp-blue:#8FA8F2;--pp-soft:#A4ACBD"
 
 _CSS = """
 <style>
-/* --- başlıklar ------------------------------------------------------- */
-h1, h2, h3 { letter-spacing: -0.01em; }
-.pp-kicker {
-  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
-  text-transform: uppercase; color: #4A8571; margin-bottom: -0.6rem;
-}
-.pp-lead { opacity: 0.72; margin-top: -0.4rem; margin-bottom: 1.2rem; max-width: 46rem; }
+:root { %s; --pp-rule: rgba(128, 138, 160, 0.32); --pp-track: rgba(128, 138, 160, 0.20); }
 
-/* --- metrik kartları ------------------------------------------------- */
-[data-testid="stMetric"] { padding: 0.9rem 1rem 0.8rem; }
-/* Etiketler büyük harfe çevrilmez: tarayıcı sayfayı İngilizce sandığından
-   "Gelir" → "GELIR" olurdu. Kendi etiketlerimizde lang="tr" ile çözülüyor. */
-[data-testid="stMetricLabel"] p { font-size: 0.8rem; letter-spacing: 0.02em; opacity: 0.75; }
+/* --- başlıklar ------------------------------------------------------- */
+h1 { font-variation-settings: "wdth" 108; letter-spacing: -0.022em; line-height: 1.12; }
+h2, h3 { letter-spacing: -0.012em; }
+.block-container { padding-top: 3.4rem; max-width: 76rem; }
+.pp-lead { color: var(--pp-soft); margin: -0.5rem 0 1rem; max-width: 42rem; }
+
+/* --- metrikler: kutusuz, cetvel çizgili ------------------------------- */
+[data-testid="stMetric"] { border-top: 1px solid var(--pp-rule); padding: 0.65rem 0 0.3rem; }
+[data-testid="stMetricLabel"] p { font-size: 0.86rem; color: var(--pp-soft); }
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
 [data-testid="stMetricValue"] > div {
-  font-size: clamp(1.25rem, 1.9vw, 1.85rem); overflow: visible; text-overflow: clip;
+  font-size: clamp(1.15rem, 1.65vw, 1.5rem); font-weight: 620; letter-spacing: -0.01em;
+  overflow: visible; text-overflow: clip;
 }
 
-/* --- bütçe çubukları ------------------------------------------------- */
-.pp-budget { display: flex; flex-direction: column; gap: 0.85rem; margin: 0.3rem 0 1rem; }
-.pp-budget-head { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.92rem; }
-.pp-budget-name { font-weight: 600; }
-.pp-budget-amount {
-  margin-left: auto; font-variant-numeric: tabular-nums; opacity: 0.8; font-size: 0.85rem;
+/* --- günlük pay ------------------------------------------------------- */
+.pp-today { margin: 0.4rem 0 1.8rem; }
+.pp-today-label { font-size: 1rem; }
+.pp-today-figure {
+  font-size: clamp(2.6rem, 5.6vw, 4.4rem); font-weight: 680; line-height: 1.02;
+  font-variation-settings: "wdth" 106; letter-spacing: -0.035em; white-space: nowrap;
+  font-variant-numeric: tabular-nums; margin: 0.15rem 0 0.5rem;
 }
-.pp-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; display: inline-block;
-  transform: translateY(-0.05rem); }
-.pp-track { height: 0.42rem; border-radius: 1rem; background: rgba(128, 128, 128, 0.18);
-  overflow: hidden; margin-top: 0.3rem; }
-.pp-fill { height: 100%; border-radius: 1rem; }
-.pp-budget-note { font-size: 0.78rem; opacity: 0.7; margin-top: 0.2rem; }
-.pp-budget-note.over { color: #B5534B; opacity: 1; font-weight: 600; }
+.pp-today-text { max-width: 34rem; line-height: 1.5; margin: 0; }
+.pp-today-text + .pp-today-text { color: var(--pp-soft); margin-top: 0.35rem; }
+.neg { color: var(--pp-red); }
+.pos { color: var(--pp-green); }
 
-/* --- not kartları (öneriler) ----------------------------------------- */
-.pp-note {
-  border-left: 3px solid var(--pp-accent); background: var(--pp-wash);
-  padding: 0.7rem 0.9rem 0.75rem; border-radius: 0 0.4rem 0.4rem 0; margin-bottom: 0.7rem;
-}
-.pp-note-tag {
-  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--pp-accent); display: flex; align-items: center; gap: 0.35rem;
-}
-.pp-note-tag svg { width: 0.95rem; height: 0.95rem; flex: none; }
-.pp-note-title { font-weight: 600; margin: 0.1rem 0 0.15rem; }
-.pp-note-body { font-size: 0.9rem; opacity: 0.85; line-height: 1.45; }
+/* --- çubuklar ---------------------------------------------------------- */
+.pp-bars { display: flex; flex-direction: column; margin: 0 0 1rem; }
+.pp-bar { padding: 0.6rem 0 0.65rem; border-top: 1px solid var(--pp-rule); }
+.pp-bar-head { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.pp-bar-name { font-weight: 600; }
+.pp-bar-amount { margin-left: auto; font-variant-numeric: tabular-nums; }
+.pp-swatch { width: 0.55rem; height: 0.55rem; display: inline-block; }
+.pp-track { height: 0.4rem; background: var(--pp-track); margin-top: 0.4rem; position: relative; }
+.pp-fill { height: 100%%; }
+.pp-mark { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 2px;
+  background: currentColor; }
+.pp-bar-note { font-size: 0.86rem; color: var(--pp-soft); margin-top: 0.35rem; }
+.pp-bar-note.over { color: var(--pp-red); font-weight: 600; }
 
-/* --- büyük sayı (ay sonu tahmini) ------------------------------------ */
-.pp-figure { font-family: Fraunces, serif; font-size: clamp(1.35rem, 2.1vw, 2rem);
-  font-weight: 600; white-space: nowrap;
-  line-height: 1.1; font-variant-numeric: tabular-nums; }
-.pp-figure.neg { color: #B5534B; }
-.pp-figure.pos { color: #3F7D5C; }
-.pp-figure-label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
-  opacity: 0.7; }
+/* --- notlar (öneriler) ------------------------------------------------- */
+.pp-note { display: grid; grid-template-columns: 1.25rem 1fr; column-gap: 0.6rem;
+  border-top: 1px solid var(--pp-rule); padding: 0.7rem 0 0.75rem; }
+.pp-note svg { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; color: var(--pp-tone); }
+.pp-note-title { font-weight: 620; }
+.pp-note-tag { color: var(--pp-tone); }
+.pp-note-body { line-height: 1.5; margin-top: 0.1rem; }
 
-/* --- sade satır listesi (yaklaşan ödemeler) --------------------------- */
-.pp-rows { display: flex; flex-direction: column; }
-.pp-row { display: flex; gap: 0.8rem; padding: 0.45rem 0; font-size: 0.92rem;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.18); }
-.pp-row:last-child { border-bottom: none; }
-.pp-row-date { opacity: 0.6; font-variant-numeric: tabular-nums; min-width: 5.6rem; }
-.pp-row-amount { margin-left: auto; font-variant-numeric: tabular-nums; }
-.pp-row-amount.pos { color: #3F7D5C; }
+/* --- satır listesi (yaklaşan ödemeler) --------------------------------- */
+.pp-row { display: flex; gap: 0.8rem; padding: 0.5rem 0; border-top: 1px solid var(--pp-rule); }
+.pp-row-date { color: var(--pp-soft); font-variant-numeric: tabular-nums; min-width: 5.4rem; }
+.pp-row-amount { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* --- kenar çubuğu logosu --------------------------------------------- */
-.pp-brand { display: flex; align-items: center; gap: 0.6rem; margin: 0.2rem 0 0.4rem; }
-.pp-brand-name { font-family: Fraunces, serif; font-size: 1.35rem; font-weight: 600;
-  letter-spacing: -0.01em; line-height: 1; }
-.pp-brand-sub { font-size: 0.72rem; opacity: 0.65; margin-top: 0.15rem; }
+/* --- menü -------------------------------------------------------------- */
+[data-testid="stSidebarNav"] a[aria-current="page"] span { font-weight: 650; }
+[data-testid="stLogo"] { height: 1.9rem; max-width: none; }
 </style>
-"""
-
-# Elle çizilmiş pusula: dış halka, dört yön çentiği ve iki renkli ibre.
-_LOGO_SVG = """
-<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-  <circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" stroke-opacity="0.55"
-          stroke-width="1.5"/>
-  <g stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round">
-    <line x1="17" y1="3.5" x2="17" y2="6.5"/><line x1="17" y1="27.5" x2="17" y2="30.5"/>
-    <line x1="3.5" y1="17" x2="6.5" y2="17"/><line x1="27.5" y1="17" x2="30.5" y2="17"/>
-  </g>
-  <polygon points="17,7.5 20.2,17 13.8,17" fill="#B5534B"/>
-  <polygon points="17,26.5 13.8,17 20.2,17" fill="#2E6B5A"/>
-  <circle cx="17" cy="17" r="1.6" fill="currentColor"/>
-</svg>
 """
 
 
 def inject_styles() -> None:
     """Sayfaya ortak CSS'i ekler (her çalıştırmada bir kez)."""
-    st.markdown(_CSS, unsafe_allow_html=True)
+    dark = getattr(st.context.theme, "type", None) == "dark"
+    st.markdown(_CSS % (_DARK if dark else _LIGHT), unsafe_allow_html=True)
 
 
-def sidebar_brand() -> None:
-    """Kenar çubuğunun üstündeki logo ve ad."""
-    st.sidebar.markdown(
-        f"""<div class="pp-brand">{_LOGO_SVG}<div>
-        <div class="pp-brand-name">ParaPusula</div>
-        <div class="pp-brand-sub">öğrenci bütçe defteri</div></div></div>""",
-        unsafe_allow_html=True,
-    )
+def show_logo() -> None:
+    """Menünün üstündeki logo; menü kapalıyken yalnızca simge görünür."""
+    st.logo(str(IMAGE_DIR / "logo.svg"), icon_image=str(IMAGE_DIR / "simge.svg"), size="large")

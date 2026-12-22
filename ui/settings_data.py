@@ -51,8 +51,8 @@ def cpi_tab(services: ServiceContainer) -> None:
             "warning",
             tag="Örnek veri",
         )
-    st.caption(f"Kaynak: {cpi.source} · {len(cpi.values)} ay")
-    st.markdown("**CSV'den içe aktar** — sütunlar: `ay;endeks` (ör. `2026-01;3412,55`)")
+    st.caption(f"Kaynak: {cpi.source}, {len(cpi.values)} aylık değer")
+    st.markdown("**CSV'den içe aktar.** Sütunlar: `ay;endeks` (ör. `2026-01;3412,55`)")
     upload = st.file_uploader("TÜFE CSV dosyası", type=["csv"], key="cpi_upload")
     if upload is not None and st.button("TÜFE verisini içe aktar"):
         with ui_errors():
@@ -60,7 +60,7 @@ def cpi_tab(services: ServiceContainer) -> None:
             flash(f"{count} aylık TÜFE değeri içe aktarıldı.")
             st.rerun()
 
-    st.markdown("**Elle düzenle** — satır ekleyip silebilirsin.")
+    st.markdown("**Elle düzenle.** Satır ekleyip silebilirsin.")
     months = sorted(cpi.values, reverse=True)
     table = pd.DataFrame(
         {

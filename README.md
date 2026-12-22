@@ -17,14 +17,16 @@ ParaPusula üç soruya cevap verir:
 
 | Alan | Neler var |
 |---|---|
+| Günlük pay | "Bugün ne kadar harcayabilirim?": gelir, düzenli ödemeler ve kalan güne göre bugünün payı; hedeflere ayrılacak para düşülünce kalan pay |
 | İşlemler | Ekleme, düzenleme, silme (onaylı); tarih, tür, kategori, ödeme yöntemi, tutar aralığı ve açıklama filtreleri (Türkçe karakterlere duyarsız arama); filtrelenen satırların toplamı; CSV dışa aktarma |
-| Bütçeler | Kategori bazlı aylık limitler, önceki aydan otomatik devralma, "geçen ayı kopyala", limit/harcanan/kalan/yüzde tablosu ve yatay çubuk grafik, Özet'te yeşil/sarı/kırmızı ilerleme çubukları, bütçe/gelir oranı |
+| Bütçeler | Kategori bazlı aylık limitler, önceki aydan otomatik devralma, "geçen ayı kopyala", son 3 ayın harcamasından **limit önerisi**, limit/harcanan/kalan/yüzde tablosu ve yatay çubuk grafik, Özet'te bugünün yerini de gösteren ilerleme çubukları, bütçe/gelir oranı |
 | Düzenli ödemeler | Aylık, haftalık, yıllık kurallar; vadesi gelenler uygulama açılışında otomatik ve **tekrarsız** oluşturulur; sabit gider yükü |
 | Hedefler | Birikim hedefleri, katkılar, kalan tutar, gereken aylık tutar, son 3 ayın hızına göre tahmini bitiş tarihi |
-| Analiz | Kategori dağılımı, aylık trend, kategori × ay tablosu ve değişim, haftanın günleri, ısı haritası, en büyük 10 harcama, tasarruf oranı, gelecek ay tahmini, enflasyona göre reel harcama, olağandışı harcamalar |
+| Analiz | Kategori dağılımı, aylık trend, kategori × ay tablosu ve değişim, haftanın günleri, ısı haritası, en büyük 10 harcama, tasarruf oranı, gelecek ay tahmini, enflasyona göre reel harcama, olağandışı harcamalar, **aylık PDF raporu** |
 | Öneriler | 15 kurallı öneri motoru (bütçe aşımı, ay sonu açığı, olağandışı harcama, hafta sonu harcaması, küçük ama sık harcamalar, hedef durumu…) |
-| Ekstre yükle | CSV ve XLSX ekstre; kodlama ve ayırıcı algılama; sütun eşleme; anahtar kelime kurallarıyla otomatik kategori; mükerrer satırların atlanması; düzeltmeden kural oluşturma |
-| Güvenlik | Atomik dosya yazma, her kayıttan önce zaman damgalı yedek (son 10), bozuk dosyada en yeni yedekten otomatik kurtarma, şema sürümü ve göç zinciri |
+| Kısma planı | Bir kategoriyi kısmanın ay sonuna, yıllık birikime ve hedeflerin bitişine etkisi |
+| Ekstre yükle | CSV ve XLSX ekstre; kodlama ve ayırıcı algılama; tablodan önceki hesap bilgisi satırlarını atlama; sütun eşleme; anahtar kelime kurallarıyla otomatik kategori; mükerrer satırların ve düzenli ödemeyle zaten girilmiş kayıtların çift sayılmaması; düzeltmeden kural oluşturma |
+| Güvenlik | Atomik dosya yazma, her kayıttan önce zaman damgalı yedek (son 10), bozuk dosyada en yeni yedekten otomatik kurtarma, iki sekme açıkken veri kaybını önleme, başarısız kayıtta geri alma, şema sürümü ve göç zinciri |
 
 > **Hedef katkıları işlem değildir.** Bir hedefe katkı eklemek, işlem listesine
 > gider yazmaz; yalnızca biriken paranın hangi hedefe ayrıldığını kaydeder.
@@ -38,8 +40,8 @@ Sunumdan önce demo verisiyle aşağıdaki ekran görüntülerini alıp
 
 | Dosya | Sayfa | Gösterilecek bölüm |
 |---|---|---|
-| `docs/img/panel.png` | Özet | Özet kartları, bütçe çubukları, ay sonu tahmini |
-| `docs/img/analiz.png` | Analiz → Kategoriler | Halka grafik ve kategori × ay tablosu |
+| `docs/img/panel.png` | Özet | Bugünün payı, ay sonu tahmini, bütçe çubukları |
+| `docs/img/analiz.png` | Analiz → Kategoriler | Kategori dağılımı ve kategori × ay tablosu |
 | `docs/img/oneriler.png` | Öneriler | Önem derecesine göre gruplanmış öneriler |
 | `docs/img/ice_aktar.png` | Ekstre yükle | `sample_data/ornek_ekstre.csv` önizlemesi |
 
@@ -118,7 +120,7 @@ Demoya bilinçli olarak yerleştirilmiş durumlar:
 ## Testler ve kod kalitesi
 
 ```bash
-pytest          # 280+ test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
+pytest          # 330 test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
 ruff check .    # lint
 ruff format .   # biçimlendirme
 ```
@@ -147,11 +149,11 @@ ParaPusula/
 │   ├── logging_setup.py        # logs/app.log, RotatingFileHandler
 │   ├── utils/                  # money, dates, text (Türkçe biçim ve normalizasyon)
 │   ├── storage/                # Repository arayüzü, JSON ve bellek içi gerçekleştirmeler, göçler
-│   ├── services/               # İş kuralları: işlem, kategori, bütçe, analiz, tahmin, içe aktarma…
+│   ├── services/               # İş kuralları: işlem, kategori, bütçe, analiz, tahmin, günlük pay, PDF raporu…
 │   ├── insights/               # Öneri motoru: bağlam, kayıt defteri, motor ve 15 kural
 │   └── demo/                   # Ayşe demo verisi üreteci ve örnek TÜFE
 ├── ui/                         # Streamlit arayüzü
-│   ├── pages/                  # panel, islemler, butceler, analiz, oneriler,
+│   ├── pages/                  # panel, islemler, butceler, analiz, oneriler, kisma_plani,
 │   │                           # duzenli_islemler, hedefler, ice_aktar, ayarlar
 │   ├── components.py, charts.py, state.py, settings_*.py
 ├── scripts/generate_demo_data.py
@@ -215,8 +217,9 @@ açılışta "uyandır" düğmesine basmak gerekir ve yaklaşık bir dakika sür
 
 ## Görünüm ve fontlar
 
-Tema `.streamlit/config.toml` içinde tanımlıdır (açık ve koyu mod). Başlıklarda
-Fraunces, metinde IBM Plex Sans kullanılır. İkisi de `static/fonts/` klasöründen
-yerel olarak sunulur, yani uygulama açılırken Google'a ya da başka bir sunucuya
-istek gitmez. İki font da SIL Open Font License 1.1 ile dağıtılır; lisans metinleri
-aynı klasördeki `OFL-*.txt` dosyalarındadır.
+Tema `.streamlit/config.toml` içinde tanımlıdır (açık ve koyu mod). Bütün
+uygulamada tek yazı ailesi vardır: Archivo. Rakamları eşit genişlikte olduğu için
+tutarlar alt alta hizalanır. Yazı tipi `static/fonts/`, logo ve sekme simgesi
+`static/img/` klasöründen yerel olarak sunulur; uygulama açılırken başka bir
+sunucuya istek gitmez. Archivo, SIL Open Font License 1.1 ile dağıtılır; lisans
+metni `static/fonts/OFL-Archivo.txt` dosyasındadır.

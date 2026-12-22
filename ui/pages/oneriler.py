@@ -15,7 +15,6 @@ def render() -> None:
     services = get_services()
     page_header(
         "Öneriler",
-        kicker="Nereden kısabilirim?",
         lead=(
             "Her not, verindeki belirli bir duruma bakan bir kuraldan geliyor; "
             "eşikler gelirine ve geçmişine göre ayarlanıyor."
@@ -35,7 +34,7 @@ def render() -> None:
         counts[insight.severity] += 1
     columns = st.columns(len(SEVERITY_ORDER))
     for column, severity in zip(columns, SEVERITY_ORDER, strict=True):
-        column.metric(severity.label, counts[severity], border=True)
+        column.metric(severity.label, counts[severity])
     for severity in SEVERITY_ORDER:
         group = [insight for insight in insights if insight.severity is severity]
         if not group:

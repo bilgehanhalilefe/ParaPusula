@@ -53,7 +53,7 @@ Yalnızca içinde bulunulan ay için:
 ```
 düzenli      = bu ay vadesi gelmiş + ay sonuna kadar vadesi gelecek düzenli giderler
 değişken     = bu ay şimdiye kadarki düzenli olmayan giderler
-günlük hız   = değişken / geçen gün sayısı
+günlük hız   = (değişken − tek seferlik harcamalar) / geçen gün sayısı
                (geçen gün < 5 ise: önceki 3 ayın değişken gideri / o ayların gün sayısı)
 tahmini gider = düzenli + değişken + günlük hız × kalan gün
 tahmini net   = (şimdiye kadarki gelir + ay sonuna kadar vadesi gelecek düzenli gelirler)
@@ -77,6 +77,20 @@ Mesaj: "Bu hızla ay sonunu **3.811,00 ₺** artıyla kapatacaksın."
 **Neden ay başında geri dönüş var?** Ayın 2'sinde tek bir 400 ₺'lik market
 alışverişi günlük hızı 200 ₺ gösterir ve tahmini çarpıtır. İlk 5 günde son 3
 ayın ortalaması daha güvenilirdir.
+
+### 3.1 Tek seferlik harcamalar
+
+```
+işlem tek seferliktir  ⇔  tutar × gün sayısı > 7 × diğer değişken harcamaların toplamı
+```
+
+Yani bir işlem, tek başına bir haftalık olağan harcamayı aşıyorsa günlük hıza
+katılmaz (gider toplamında kalır). Bu ay ile önceki 3 ay birlikte
+değerlendirilir; en az 5 başka işlem yoksa karar verilmez.
+
+**Örnek:** Ayın ilk 8 gününde günde 200 ₺ harcandı, 8. gün 12.500 ₺'lik telefon
+tamiri yapıldı. Eski hesap tamiri her gün tekrarlanacak sayıp 52.875 ₺ öngörüyordu.
+Yeni hesap: 1.600 + 12.500 + 200 × 22 = **18.500 ₺**.
 
 ## 4. Gelecek ay tahmini: ağırlıklı hareketli ortalama
 
@@ -315,3 +329,32 @@ normalize_for_match: turkish_lower + ı→i, ş→s, ğ→g, ü→u, ö→o, ç�
 
 **Örnek:** "MIGROS", "MİGROS", "Migros" → hepsi `"migros"`. Aramada "sut"
 yazmak "Süt" içeren açıklamayı bulur.
+
+## 14. Günlük pay (`services/allowance.py`)
+
+```
+harcanabilir = (şimdiye kadarki gelir + ay içinde beklenen düzenli gelir)
+               − bu ayın bütün düzenli giderleri − değişken harcama
+günlük pay   = (harcanabilir + bugünkü değişken harcama) / kalan gün (bugün dahil)
+bugün kalan  = günlük pay − bugünkü değişken harcama
+```
+
+**Örnek:** 20 Haziran. Gelir 5.000 ₺, yurt 1.500 ₺, değişken harcama 1.300 ₺ (100 ₺'si
+bugün). Harcanabilir 2.200 ₺; günlük pay (2.200 + 100) / 11 = **209,09 ₺**; bugün
+kalan **109,09 ₺**.
+
+Bugünkü harcama paya geri eklenir, yoksa pay her kahveden sonra yeniden bölünür ve
+gün içinde sabit bir hedef kalmazdı. Önceki aylardan devreden para hesaba katılmaz.
+
+## 15. Limit önerisi ve kısma planı (`services/planning.py`)
+
+```
+önerilen limit = medyan(son 3 tam ay: düzenli + değişken × (1 − kısma oranı)), 50 ₺'nin katına yukarı
+aylık kazanç   = Σ olağan aylık değişken harcama × kısma oranı
+bu ay kazanç   = günlük hız × kalan gün × (kısılan tutar / toplam olağan harcama)
+hedef süresi   = ⌈kalan / (son 3 ayın katkı hızı + aylık kazanç)⌉ ay
+```
+
+**Örnek:** Market üç ayda 1.000, 1.100 ve 9.000 ₺ → medyan 1.100 ₺. %10 kısma ile
+990 ₺, yuvarlanınca **1.000 ₺**. Ortalama alınsaydı tek olağandışı ay limiti
+3.700 ₺'ye çıkarırdı.

@@ -35,17 +35,19 @@ from ui import charts
 from ui.components import (
     available_months,
     category_name,
+    distribution_bars,
     month_select,
     note,
     page_header,
+    right_aligned,
     system_warnings,
 )
 from ui.state import get_services, ui_errors
-from ui.theme import BRICK, SAGE
+from ui.theme import GREEN, RED
 
 PERIOD_OPTIONS = {3: "Son 3 ay", 6: "Son 6 ay", 12: "Son 12 ay"}
-UP_STYLE = f"color: {BRICK}; font-weight: 600"
-DOWN_STYLE = f"color: {SAGE}; font-weight: 600"
+UP_STYLE = f"color: {RED}; font-weight: 600"
+DOWN_STYLE = f"color: {GREEN}; font-weight: 600"
 
 
 def _names(categories: dict[str, Category], ids: pd.Index) -> list[str]:
@@ -69,12 +71,12 @@ def category_section(services: ServiceContainer, months: list[str]) -> None:
     frame = services.frame()
     categories = services.categories.category_map()
     month = months[-1]
-    left, right = st.columns([2, 3], gap="large")
+    left, right = st.columns(2, gap="large")
     with left:
-        st.subheader(f"Dağılım — {format_month(month)}")
+        st.subheader(f"{format_month(month)} dağılımı")
         totals = category_totals(frame, month)
         if totals:
-            st.plotly_chart(charts.category_donut(totals, categories), key="analysis_donut")
+            distribution_bars(totals, categories)
         else:
             st.caption("Bu ay gider yok.")
     with right:
@@ -91,7 +93,7 @@ def category_section(services: ServiceContainer, months: list[str]) -> None:
     st.dataframe(amounts.rename(columns=labels).style.format(format_amount))
     if len(months) > 1:
         st.subheader("Geçen aya göre değişim")
-        st.caption("Kırmızı artış, yeşil azalış; — geçen ay harcama yoktu.")
+        st.caption("Kırmızı artış, yeşil azalış. Çizgi (—), geçen ay harcama olmadığını gösterir.")
         changes = category_change_table(table)
         changes.index = _names(categories, table.index)
         styled = changes.rename(columns=labels).style.map(_change_style).format(_change_text)
@@ -105,7 +107,7 @@ def habits_section(services: ServiceContainer, months: list[str]) -> None:
     start = month_start(months[0])
     end = min(month_end(months[-1]), services.today())
     st.caption(
-        f"{format_date(start)} – {format_date(end)} · Kira ve abonelik gibi düzenli ödemeler "
+        f"{format_date(start)} – {format_date(end)} arası. Kira ve abonelik gibi düzenli ödemeler "
         "günlük alışkanlıkları çarpıtmasın diye bu bölümde hariç tutulur."
     )
     stats = weekday_averages(frame, start, end)
@@ -137,6 +139,7 @@ def habits_section(services: ServiceContainer, months: list[str]) -> None:
             }
         ),
         hide_index=True,
+        column_config=right_aligned("Tutar"),
     )
 
 
@@ -151,7 +154,7 @@ def forecast_section(services: ServiceContainer, months: list[str]) -> None:
     with right:
         current = month_key(services.today())
         forecast = next_month_forecast(frame, services.recurring.list_rules(), current)
-        st.subheader(f"Tahmin — {format_month(forecast.month)}")
+        st.subheader(f"{format_month(forecast.month)} tahmini")
         if not forecast.has_enough_data:
             st.caption("Tahmin için en az iki tam aylık veri gerekiyor.")
             return
@@ -215,7 +218,7 @@ def anomaly_section(services: ServiceContainer, months: list[str]) -> None:
     for item in items:
         name = category_name(categories, item.category_id)
         note(
-            f"{item.description or name} · {format_amount(item.amount)}",
+            f"{item.description or name}, {format_amount(item.amount)}",
             f"{format_date(item.date)}, {name}. Bu kategoride tipik harcama "
             f"{format_amount(int(item.check.median))} civarında.",
             "warning",
@@ -224,7 +227,7 @@ def anomaly_section(services: ServiceContainer, months: list[str]) -> None:
     for anomaly in monthly:
         name = category_name(categories, anomaly.category_id)
         note(
-            f"{name} · {format_month(anomaly.month)}",
+            f"{name}, {format_month(anomaly.month)}",
             f"Ay toplamı {format_amount(anomaly.total)}; önceki ayların ortalaması "
             f"{format_amount(int(anomaly.mean))}.",
             "warning",
@@ -239,12 +242,12 @@ def anomaly_section(services: ServiceContainer, months: list[str]) -> None:
 def render() -> None:
     """Sayfayı çizer."""
     services = get_services()
-    page_header("Analiz", kicker="Param nereye gidiyor?")
+    page_header("Analiz")
     system_warnings(services, include_cpi=False)
     if not services.has_transactions():
         st.caption("Analiz için önce birkaç işlem eklemelisin.")
         return
-    first, second = st.columns(2)
+    first, second, third = st.columns([3, 3, 2], vertical_alignment="bottom")
     current = month_key(services.today())
     with first:
         end_month = month_select("Son ay", available_months(services), "analysis_month", current)
@@ -252,6 +255,15 @@ def render() -> None:
         count = st.selectbox(
             "Dönem", list(PERIOD_OPTIONS), index=1, format_func=PERIOD_OPTIONS.get, key="period"
         )
+    third.download_button(
+        "Raporu indir (PDF)",
+        data=lambda: services.monthly_report(end_month),
+        file_name=f"parapusula-rapor-{end_month}.pdf",
+        mime="application/pdf",
+        icon=":material/download:",
+        on_click="ignore",
+        width="stretch",
+    )
     months = month_range(add_months(end_month, -(count - 1)), end_month)
     tabs = st.tabs(["Kategoriler", "Alışkanlıklar", "Tahmin", "Enflasyon", "Olağandışı"])
     sections = [

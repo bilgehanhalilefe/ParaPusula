@@ -1,7 +1,7 @@
 """Plotly grafik fonksiyonları.
 
-* Her kategorinin rengi ``Category.color`` alanından gelir; böylece bir
-  kategori bütün grafiklerde aynı renkte görünür.
+* Renkler ``ui/theme.py`` içindeki tek renk ailesinden gelir; kırmızı yalnızca
+  aşım ve net tutar için kullanılır.
 * ``separators=",."`` ile eksenlerde Türkçe sayı biçimi kullanılır.
 * Üzerine gelince çıkan etiketlerde tutar, ``format_amount`` ile hazırlanmış
   "1.234,56 ₺" metni olarak gösterilir (``customdata``).
@@ -26,18 +26,18 @@ from parapusula.utils.money import (
     to_display_float,
 )
 from ui.theme import (
-    BRICK,
+    AMBER,
     EXPENSE_COLOR,
     HEAT_SCALE,
     INCOME_COLOR,
     INK,
     MUTED,
     NET_COLOR,
-    OCHRE,
+    RED,
 )
 
 NEUTRAL_COLOR = MUTED
-LEVEL_COLORS = {BudgetLevel.OK: INK, BudgetLevel.WARNING: OCHRE, BudgetLevel.OVER: BRICK}
+LEVEL_COLORS = {BudgetLevel.OK: INK, BudgetLevel.WARNING: AMBER, BudgetLevel.OVER: RED}
 HOVER_AMOUNT = "%{x}<br>%{customdata}<extra></extra>"
 
 
@@ -48,37 +48,20 @@ def _layout(fig: go.Figure, height: int = 360, **kwargs: object) -> go.Figure:
         margin={"l": 10, "r": 10, "t": 30, "b": 10},
         legend={"orientation": "h", "y": -0.15},
         hoverlabel={"namelength": -1},
+        bargap=0.32,
         **kwargs,
     )
     return fig
 
 
+def _lira_axis(axis: str) -> dict[str, str]:
+    """Eksen değerlerini "20.000 ₺" biçiminde yazdıran ayarlar."""
+    return {f"{axis}axis_tickformat": ",.0f", f"{axis}axis_ticksuffix": " ₺"}
+
+
 def _name(categories: dict[str, Category], category_id: str) -> str:
     category = categories.get(category_id)
     return category.name if category else category_id
-
-
-def _color(categories: dict[str, Category], category_id: str) -> str:
-    category = categories.get(category_id)
-    return category.color if category else NEUTRAL_COLOR
-
-
-def category_donut(totals: dict[str, int], categories: dict[str, Category]) -> go.Figure:
-    """Kategori dağılımı halka grafiği."""
-    items = sorted(totals.items(), key=lambda item: item[1], reverse=True)
-    fig = go.Figure(
-        go.Pie(
-            labels=[_name(categories, key) for key, _ in items],
-            values=[to_display_float(value) for _, value in items],
-            customdata=[format_amount(value) for _, value in items],
-            marker={"colors": [_color(categories, key) for key, _ in items]},
-            hole=0.55,
-            sort=False,
-            hovertemplate="%{label}<br>%{customdata} (%{percent})<extra></extra>",
-            textinfo="percent",
-        )
-    )
-    return _layout(fig, 380)
 
 
 def monthly_trend(summaries: list[MonthlySummary]) -> go.Figure:
@@ -95,7 +78,7 @@ def monthly_trend(summaries: list[MonthlySummary]) -> go.Figure:
             name=label,
             marker_color=color,
             customdata=[format_amount(v) for v in values],
-            hovertemplate=f"{label} — %{{x}}<br>%{{customdata}}<extra></extra>",
+            hovertemplate=f"{label}, %{{x}}<br>%{{customdata}}<extra></extra>",
         )
     nets = [s.net for s in summaries]
     fig.add_scatter(
@@ -103,11 +86,11 @@ def monthly_trend(summaries: list[MonthlySummary]) -> go.Figure:
         y=[to_display_float(v) for v in nets],
         name="Net",
         mode="lines+markers",
-        line={"color": NET_COLOR, "width": 3},
+        line={"color": NET_COLOR, "width": 2.5},
         customdata=[format_amount(v, signed=True) for v in nets],
-        hovertemplate="Net — %{x}<br>%{customdata}<extra></extra>",
+        hovertemplate="Net, %{x}<br>%{customdata}<extra></extra>",
     )
-    return _layout(fig, barmode="group", yaxis_title="₺")
+    return _layout(fig, barmode="group", **_lira_axis("y"))
 
 
 def savings_rate_chart(summaries: list[MonthlySummary]) -> go.Figure:
@@ -119,12 +102,12 @@ def savings_rate_chart(summaries: list[MonthlySummary]) -> go.Figure:
             y=[float(rate * 100) if rate is not None else None for _, rate in points],
             customdata=[format_percent(rate) for _, rate in points],
             mode="lines+markers",
-            line={"color": NET_COLOR, "width": 3},
+            line={"color": EXPENSE_COLOR, "width": 2.5},
             hovertemplate="%{x}<br>Tasarruf oranı: %{customdata}<extra></extra>",
         )
     )
     fig.add_hline(y=0, line_dash="dot", line_color=NEUTRAL_COLOR)
-    return _layout(fig, 300, yaxis_title="%")
+    return _layout(fig, 300, yaxis_tickprefix="%")
 
 
 def budget_chart(statuses: list[BudgetStatus], categories: dict[str, Category]) -> go.Figure:
@@ -137,7 +120,7 @@ def budget_chart(statuses: list[BudgetStatus], categories: dict[str, Category]) 
         x=[to_display_float(s.limit) for s in ordered],
         orientation="h",
         name="Limit",
-        marker_color="rgba(142,138,130,0.35)",
+        marker_color="rgba(139,147,165,0.30)",
         customdata=[format_amount(s.limit) for s in ordered],
         hovertemplate="%{y}<br>Limit: %{customdata}<extra></extra>",
     )
@@ -150,7 +133,12 @@ def budget_chart(statuses: list[BudgetStatus], categories: dict[str, Category]) 
         customdata=[f"{format_amount(s.spent)} ({format_percent(s.ratio)})" for s in ordered],
         hovertemplate="%{y}<br>Harcanan: %{customdata}<extra></extra>",
     )
-    return _layout(fig, 60 + 38 * max(len(ordered), 1), barmode="overlay", xaxis_title="₺")
+    return _layout(
+        fig,
+        60 + 38 * max(len(ordered), 1),
+        barmode="overlay",
+        **_lira_axis("x"),
+    )
 
 
 def weekday_chart(stats: list[WeekdayStat]) -> go.Figure:
@@ -160,7 +148,7 @@ def weekday_chart(stats: list[WeekdayStat]) -> go.Figure:
         go.Bar(
             x=list(TURKISH_WEEKDAYS),
             y=[float(value) / 100 for value in averages],
-            marker_color=[EXPENSE_COLOR if s.weekday >= 5 else NET_COLOR for s in stats],
+            marker_color=[EXPENSE_COLOR if s.weekday >= 5 else INCOME_COLOR for s in stats],
             customdata=[
                 f"{format_amount(round_to_kurus(value))} ({s.day_count} gün)"
                 for value, s in zip(averages, stats, strict=True)
@@ -168,7 +156,7 @@ def weekday_chart(stats: list[WeekdayStat]) -> go.Figure:
             hovertemplate="%{x}<br>Ortalama: %{customdata}<extra></extra>",
         )
     )
-    return _layout(fig, 300, yaxis_title="₺ / gün")
+    return _layout(fig, 300, **_lira_axis("y"))
 
 
 def heatmap_chart(heatmap: pd.DataFrame) -> go.Figure:
@@ -206,20 +194,20 @@ def nominal_real_chart(series: RealSeries) -> go.Figure:
         mode="lines+markers",
         line={"color": EXPENSE_COLOR},
         customdata=[format_amount(p.nominal) for p in series.points],
-        hovertemplate="Nominal — %{x}<br>%{customdata}<extra></extra>",
+        hovertemplate="Nominal, %{x}<br>%{customdata}<extra></extra>",
     )
     fig.add_scatter(
         x=months,
         y=[to_display_float(p.real) if p.real is not None else None for p in series.points],
         name=f"Reel ({format_month(series.base_month) if series.base_month else '—'} fiyatlarıyla)",
         mode="lines+markers",
-        line={"color": NET_COLOR, "dash": "dash"},
+        line={"color": MUTED, "dash": "dash"},
         customdata=[
             format_amount(p.real) if p.real is not None else "TÜFE yok" for p in series.points
         ],
-        hovertemplate="Reel — %{x}<br>%{customdata}<extra></extra>",
+        hovertemplate="Reel, %{x}<br>%{customdata}<extra></extra>",
     )
-    return _layout(fig, 340, yaxis_title="₺")
+    return _layout(fig, 340, **_lira_axis("y"))
 
 
 def forecast_chart(forecast: NextMonthForecast, categories: dict[str, Category]) -> go.Figure:
@@ -232,7 +220,7 @@ def forecast_chart(forecast: NextMonthForecast, categories: dict[str, Category])
         x=[to_display_float(i.variable) for i in items],
         orientation="h",
         name="Değişken (tahmin)",
-        marker_color=[_color(categories, i.category_id) for i in items],
+        marker_color=INK,
         customdata=[format_amount(i.variable) for i in items],
         hovertemplate="%{y}<br>Değişken: %{customdata}<extra></extra>",
     )
@@ -245,4 +233,9 @@ def forecast_chart(forecast: NextMonthForecast, categories: dict[str, Category])
         customdata=[format_amount(i.recurring) for i in items],
         hovertemplate="%{y}<br>Düzenli: %{customdata}<extra></extra>",
     )
-    return _layout(fig, 60 + 34 * max(len(items), 1), barmode="stack", xaxis_title="₺")
+    return _layout(
+        fig,
+        60 + 34 * max(len(items), 1),
+        barmode="stack",
+        **_lira_axis("x"),
+    )

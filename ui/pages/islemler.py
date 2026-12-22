@@ -17,6 +17,7 @@ from ui.components import (
     kind_selector,
     note,
     page_header,
+    right_aligned,
     transactions_frame,
 )
 from ui.state import flash, get_services, show_flash, ui_errors
@@ -209,6 +210,7 @@ def transaction_list(services: ServiceContainer) -> None:
     event = st.dataframe(
         transactions_frame(transactions, services.categories.category_map()),
         hide_index=True,
+        column_config=right_aligned("Tutar"),
         on_select="rerun",
         selection_mode="single-row",
         key="tx_table",
@@ -228,7 +230,7 @@ def transaction_list(services: ServiceContainer) -> None:
 def render() -> None:
     """Sayfayı çizer."""
     services = get_services()
-    page_header("İşlemler", kicker="Param nereye gidiyor?")
+    page_header("İşlemler")
     show_flash()
     with st.expander("Yeni işlem", expanded=True):
         add_form(services)

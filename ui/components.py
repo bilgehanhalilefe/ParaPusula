@@ -1,6 +1,6 @@
-"""Ortak arayüz bileşenleri: başlıklar, özet kartları, bütçe çubukları, notlar, tablolar.
+"""Ortak arayüz bileşenleri: başlıklar, özet şeridi, çubuklar, notlar, tablolar.
 
-Bütçe çubukları ve not kartları Streamlit'in hazır kutuları yerine küçük HTML
+Çubuklar ve notlar Streamlit'in hazır kutuları yerine küçük HTML
 parçalarıyla çizilir (stiller ``ui/theme.py`` içinde). Kullanıcıdan gelen her
 metin (kategori adı, açıklama) HTML'e konmadan önce ``html.escape`` ile
 kaçırılır.
@@ -22,24 +22,24 @@ from parapusula.services.budget_service import BudgetLevel, BudgetStatus
 from parapusula.services.container import ServiceContainer
 from parapusula.utils.dates import add_months, format_date, format_month, month_key, month_range
 from parapusula.utils.money import format_amount, format_percent
-from ui.theme import BRICK, INK, MUTED, OCHRE, SAGE, SLATE
+from ui.theme import AMBER, INK, MUTED, RED
 
-LEVEL_COLORS = {BudgetLevel.OK: INK, BudgetLevel.WARNING: OCHRE, BudgetLevel.OVER: BRICK}
+LEVEL_COLORS = {BudgetLevel.OK: INK, BudgetLevel.WARNING: AMBER, BudgetLevel.OVER: RED}
 LEVEL_LABELS = {
     BudgetLevel.OK: "Yolunda",
     BudgetLevel.WARNING: "Sınıra yakın",
     BudgetLevel.OVER: "Aşıldı",
 }
 
-# Not kartlarının tonları: (etiket, vurgu rengi, yarı saydam zemin)
+# Notların tonları: (etiket, ui/theme.py içindeki renk değişkeni)
 TONES = {
-    "critical": ("Dikkat", BRICK, "rgba(181, 83, 75, 0.09)"),
-    "warning": ("Uyarı", OCHRE, "rgba(192, 138, 46, 0.10)"),
-    "info": ("Bilgi", SLATE, "rgba(62, 110, 142, 0.08)"),
-    "positive": ("İyi haber", SAGE, "rgba(63, 125, 92, 0.09)"),
-    "neutral": ("Not", MUTED, "rgba(142, 138, 130, 0.10)"),
+    "critical": ("Kritik", "--pp-red"),
+    "warning": ("Uyarı", "--pp-amber"),
+    "info": ("Bilgi", "--pp-blue"),
+    "positive": ("Olumlu", "--pp-green"),
+    "neutral": ("Not", "--pp-soft"),
 }
-# Not kartlarındaki tek renkli simgeler (16×16, kenar çizgisi kartın vurgu rengini alır).
+# Notlardaki tek renkli simgeler (16×16, çizgi notun rengini alır).
 _ICON_PATHS = {
     "critical": '<path d="M8 1.8 15 14H1z"/><path d="M8 6.2v3.6M8 11.6v.4"/>',
     "warning": '<circle cx="8" cy="8" r="6.5"/><path d="M8 4.6v4.2M8 10.9v.4"/>',
@@ -69,12 +69,8 @@ SEVERITY_TONES = {
 # ---------------------------------------------------------------------------
 # Başlık ve seçiciler
 # ---------------------------------------------------------------------------
-def page_header(title: str, kicker: str | None = None, lead: str | None = None) -> None:
-    """Sayfa başlığı: üstte küçük bir bağlam etiketi, altta kısa açıklama."""
-    if kicker:
-        st.markdown(
-            f'<div class="pp-kicker" lang="tr">{html.escape(kicker)}</div>', unsafe_allow_html=True
-        )
+def page_header(title: str, lead: str | None = None) -> None:
+    """Sayfa başlığı ve isteğe bağlı kısa açıklama."""
     st.title(title)
     if lead:
         st.markdown(f'<p class="pp-lead">{html.escape(lead)}</p>', unsafe_allow_html=True)
@@ -134,7 +130,7 @@ def _delta_text(current: int, previous: int) -> str | None:
 def summary_cards(
     summary: MonthlySummary, previous: MonthlySummary, comparison: str = "geçen aya göre"
 ) -> None:
-    """Gelir, gider, net ve tasarruf oranı kartları (önceki döneme göre değişimle).
+    """Gelir, gider, net ve tasarruf oranı şeridi (önceki döneme göre değişimle).
 
     Net, eksiden artıya geçebildiği için yüzdeyle değil tutar farkıyla
     karşılaştırılır; aksi hâlde "-%198" gibi anlamsız oranlar çıkar.
@@ -144,20 +140,17 @@ def summary_cards(
         "Gelir",
         format_amount(summary.income),
         _delta_text(summary.income, previous.income),
-        border=True,
     )
     columns[1].metric(
         "Gider",
         format_amount(summary.expense),
         _delta_text(summary.expense, previous.expense),
         delta_color="inverse",
-        border=True,
     )
     columns[2].metric(
         "Kalan",
         format_amount(summary.net, signed=True),
         format_amount(summary.net - previous.net, signed=True),
-        border=True,
     )
     rate, previous_rate = summary.savings_rate, previous.savings_rate
     delta = None
@@ -169,14 +162,49 @@ def summary_cards(
         "Tasarruf oranı",
         format_percent(rate) if rate is not None else "—",
         delta,
-        border=True,
         help="Kalan / gelir. O ay gelir yoksa hesaplanamaz.",
     )
-    st.caption(f"Kartlardaki değişimler {comparison}.")
+    st.caption(f"Değişimler {comparison}.")
 
 
-def budget_bars(statuses: list[BudgetStatus], categories: dict[str, Category]) -> None:
-    """Kategori bütçe çubukları: renk noktası, harcanan/limit, kalan ya da aşım."""
+def _track(ratio: Decimal, color: str, marker: Decimal | None = None) -> str:
+    """Oran çubuğu; ``marker`` verilirse o noktaya ince bir işaret konur."""
+    width = min(max(ratio, Decimal(0)), Decimal(1)) * 100
+    mark = f'<div class="pp-mark" style="left:{marker * 100:.1f}%"></div>' if marker else ""
+    return (
+        f'<div class="pp-track"><div class="pp-fill" style="width:{width:.1f}%;'
+        f'background:{color}"></div>{mark}</div>'
+    )
+
+
+def bar_row(name: str, amount: str, track: str, remark: str = "", swatch: str = "") -> str:
+    """Ad, tutar ve oran çubuğundan oluşan tek satır (HTML)."""
+    chip = f'<span class="pp-swatch" style="background:{swatch}"></span>' if swatch else ""
+    return (
+        f'<div class="pp-bar"><div class="pp-bar-head">{chip}'
+        f'<span class="pp-bar-name">{html.escape(name)}</span>'
+        f'<span class="pp-bar-amount">{amount}</span></div>{track}{remark}</div>'
+    )
+
+
+def show_bars(rows: list[str]) -> None:
+    """``bar_row`` satırlarını sayfaya yazar."""
+    st.markdown(f'<div class="pp-bars">{"".join(rows)}</div>', unsafe_allow_html=True)
+
+
+def budget_bars(
+    statuses: list[BudgetStatus],
+    categories: dict[str, Category],
+    elapsed: Decimal | None = None,
+) -> None:
+    """Kategori bütçe çubukları: harcanan/limit, kalan ya da aşım.
+
+    Args:
+        statuses: Bütçe durumları.
+        categories: Kategori sözlüğü.
+        elapsed: İçinde bulunulan ayın geçen kısmı (0-1). Verilirse çubuklarda
+            bugünün yeri işaretlenir; dolgu işareti geçtiyse harcama aydan hızlıdır.
+    """
     if not statuses:
         note(
             "Bu ay için bütçe yok",
@@ -186,46 +214,82 @@ def budget_bars(statuses: list[BudgetStatus], categories: dict[str, Category]) -
         return
     rows = []
     for status in statuses:
-        category = categories.get(status.category_id)
-        dot = category.color if category else MUTED
-        width = min(status.ratio, Decimal(1)) * 100
         if status.level is BudgetLevel.OVER:
             remark = (
-                f'<div class="pp-budget-note over">{format_amount(-status.remaining)} aşıldı</div>'
+                f'<div class="pp-bar-note over">Limit {format_amount(-status.remaining)} '
+                "aşıldı</div>"
             )
         else:
             remark = (
-                f'<div class="pp-budget-note">{format_percent(status.ratio)} kullanıldı · '
-                f"{format_amount(status.remaining)} kaldı</div>"
+                f'<div class="pp-bar-note">{format_amount(status.remaining)} kaldı, '
+                f"{format_percent(status.ratio)} kullanıldı</div>"
             )
         rows.append(
-            '<div><div class="pp-budget-head">'
-            f'<span class="pp-dot" style="background:{dot}"></span>'
-            f'<span class="pp-budget-name">'
-            f"{html.escape(category_name(categories, status.category_id))}</span>"
-            f'<span class="pp-budget-amount">{format_amount(status.spent)} / '
-            f"{format_amount(status.limit)}</span></div>"
-            f'<div class="pp-track"><div class="pp-fill" style="width:{width:.1f}%;'
-            f'background:{LEVEL_COLORS[status.level]}"></div></div>{remark}</div>'
+            bar_row(
+                category_name(categories, status.category_id),
+                f"{format_amount(status.spent)} / {format_amount(status.limit)}",
+                _track(status.ratio, LEVEL_COLORS[status.level], elapsed),
+                remark,
+            )
         )
-    st.markdown(f'<div class="pp-budget">{"".join(rows)}</div>', unsafe_allow_html=True)
+    show_bars(rows)
+    if elapsed is not None:
+        st.caption("Çubuktaki dik çizgi bugünü gösterir. Dolgu çizgiyi geçtiyse aydan hızlısın.")
+
+
+def distribution_bars(totals: dict[str, int], categories: dict[str, Category]) -> None:
+    """Kategori dağılımı: en çok harcanandan en aza sıralı çubuklar."""
+    whole, largest = sum(totals.values()), max(totals.values())
+    rows = []
+    for category_id, amount in sorted(totals.items(), key=lambda item: item[1], reverse=True):
+        category = categories.get(category_id)
+        share = format_percent(Decimal(amount) / whole)
+        rows.append(
+            bar_row(
+                category_name(categories, category_id),
+                f"{format_amount(amount)} ({share})",
+                _track(Decimal(amount) / largest, INK),
+                swatch=category.color if category else MUTED,
+            )
+        )
+    show_bars(rows)
+
+
+def month_progress_bars(elapsed: Decimal, days: str, spent: int, income: int) -> None:
+    """Ayın ve paranın ne kadarının gittiğini alt alta gösterir."""
+    ratio = Decimal(spent) / income if income else Decimal(1)
+    show_bars(
+        [
+            bar_row("Geçen gün", days, _track(elapsed, MUTED)),
+            bar_row(
+                "Harcanan para",
+                f"{format_amount(spent)} / {format_amount(income)}",
+                _track(ratio, RED if ratio > 1 else INK),
+            ),
+        ]
+    )
 
 
 def note(title: str, body: str = "", tone: str = "info", tag: str | None = None) -> None:
-    """Sol kenarı renkli, simgeli, sade bir not kartı (``body`` boşsa yalnızca başlık)."""
-    label, accent, wash = TONES[tone]
+    """Simgeli kısa not (``body`` boşsa yalnızca başlık).
+
+    ``tag`` verilirse başlığın önüne yazılır; verilmezse ton yalnızca simgeyle
+    ve ekran okuyucular için gizli etiketle belirtilir.
+    """
+    label, variable = TONES[tone]
     body_html = f'<div class="pp-note-body">{html.escape(body)}</div>' if body else ""
+    tag_html = f'<span class="pp-note-tag">{html.escape(tag)}:</span> ' if tag else ""
     st.markdown(
-        f'<div class="pp-note" style="--pp-accent:{accent};--pp-wash:{wash}">'
-        f'<div class="pp-note-tag" lang="tr">{tone_icon(tone)}'
-        f"<span>{html.escape(tag or label)}</span></div>"
-        f'<div class="pp-note-title">{html.escape(title)}</div>{body_html}</div>',
+        f'<div class="pp-note" style="--pp-tone:var({variable})">'
+        f'<span role="img" aria-label="{label}">{tone_icon(tone)}</span>'
+        f'<div><div class="pp-note-title">{tag_html}{html.escape(title)}</div>{body_html}</div>'
+        "</div>",
         unsafe_allow_html=True,
     )
 
 
 def insight_box(insight: Insight) -> None:
-    """Öneriyi önem derecesine uygun tonda bir not kartı olarak gösterir."""
+    """Öneriyi önem derecesine uygun tonda bir not olarak gösterir."""
     note(insight.title, insight.message, SEVERITY_TONES[insight.severity])
 
 
@@ -258,6 +322,11 @@ def transactions_frame(
             "Kaynak": [tx.source.label for tx in transactions],
         }
     )
+
+
+def right_aligned(*columns: str) -> dict[str, object]:
+    """Tutar sütunlarını sağa yaslayan ``column_config``; basamaklar alt alta gelir."""
+    return {name: st.column_config.TextColumn(alignment="right") for name in columns}
 
 
 # ---------------------------------------------------------------------------
