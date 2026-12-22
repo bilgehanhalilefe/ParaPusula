@@ -88,7 +88,7 @@ getirebilecek miyim, nereden kısabilirim?"
 - Türkçe dil detayı: değişken kelimelere ek getirmeme ("Ulaşım'e" hatası).
 
 ### 10. Test ve kalite
-- 330 test, çekirdek pakette ~%99 satır kapsamı (eşik %85, zorunlu).
+- 350'den fazla test, çekirdek pakette ~%99 satır kapsamı (eşik %85, zorunlu).
 - Her öneri kuralı için tetiklenen ve tetiklenmeyen durum.
 - Demo verisinde yerleştirilen anomalilerin yakalandığını kanıtlayan test.
 - Arayüz duman testleri: 10 sayfa × (demo verisi + boş veri).

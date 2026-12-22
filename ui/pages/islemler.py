@@ -18,6 +18,7 @@ from ui.components import (
     note,
     page_header,
     right_aligned,
+    selection_key,
     transactions_frame,
 )
 from ui.state import flash, get_services, show_flash, ui_errors
@@ -34,7 +35,7 @@ SORT_OPTIONS = {
 def _category_options(
     services: ServiceContainer, kind: TransactionKind, keep: str | None = None
 ) -> list[str]:
-    options = [c.id for c in services.categories.list_categories(kind)]
+    options = [c.id for c in services.categories.list_categories(kind, include_archived=False)]
     if keep and keep not in options:
         options.append(keep)
     return options
@@ -140,7 +141,7 @@ def edit_panel(services: ServiceContainer, tx: Transaction) -> None:
     st.subheader("Seçilen işlem")
     if tx.recurring_rule_id:
         st.caption("Bu işlem bir düzenli işlemden otomatik oluşturuldu.")
-    kind = kind_selector(f"edit_kind_{tx.id}")
+    kind = kind_selector(f"edit_kind_{tx.id}", default=tx.kind)
     options = _category_options(services, kind, tx.category_id if kind is tx.kind else None)
     with st.form(f"edit_{tx.id}", border=True):
         first, second, third = st.columns(3)
@@ -213,7 +214,7 @@ def transaction_list(services: ServiceContainer) -> None:
         column_config=right_aligned("Tutar"),
         on_select="rerun",
         selection_mode="single-row",
-        key="tx_table",
+        key=selection_key("tx_table", [tx.id for tx in transactions]),
     )
     st.download_button(
         "Filtrelenmiş işlemleri CSV indir",

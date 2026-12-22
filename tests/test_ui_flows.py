@@ -5,6 +5,7 @@ yaptığı işlemlerin (onaylı silme, demo yükleme, iki aşamalı sıfırlama,
 gönderme) veriye doğru yansıdığını kontrol eder.
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,9 @@ from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Button, TextInput
 
 from parapusula.config import PUBLIC_DEMO_ENV, PUBLIC_DEMO_NOTICE
+from parapusula.enums import TransactionKind
+from parapusula.exceptions import StorageError
+from parapusula.services.container import ServiceContainer, build_services
 from parapusula.storage.json_repository import JsonRepository
 from parapusula.storage.memory_repository import MemoryRepository
 from parapusula.utils.dates import month_key
@@ -23,6 +27,7 @@ from tests.ui_support import (
     redirect_file_logging,
     run_app,
 )
+from ui.components import selection_key
 from ui.state import build_repository
 
 
@@ -199,3 +204,73 @@ def test_dashboard_shows_daily_allowance() -> None:
     app = run_app(services)
     assert_clean(app)
     assert any("pp-today-figure" in block.value for block in app.markdown)
+
+
+def _run_part(services: ServiceContainer, page: str, call: str) -> AppTest:
+    """Sayfanın tek bir bölümünü çalıştırır (AppTest tabloda satır seçemediği için)."""
+    source = Path(APP).parent.joinpath("ui", "pages", page).read_text(encoding="utf-8")
+    definitions = source.rsplit("\nwith ui_errors():\n    render()", 1)[0]
+    script = f"{definitions}\n\nservices = get_services()\n{call}\n"
+    app = AppTest.from_string(script, default_timeout=60)
+    app.session_state["services"] = services
+    return app.run()
+
+
+def test_editing_income_keeps_its_kind() -> None:
+    services = make_services(with_demo=True)
+    tx = next(
+        t for t in services.transactions.list_transactions() if t.kind is TransactionKind.INCOME
+    )
+    app = _run_part(
+        services, "islemler.py", f"edit_panel(services, services.transactions.get({tx.id!r}))"
+    )
+    _button(app, "Değişiklikleri kaydet").click().run()
+    assert_clean(app)
+    saved = services.transactions.get(tx.id)
+    assert (saved.kind, saved.category_id) == (tx.kind, tx.category_id)
+
+
+def test_editing_income_rule_keeps_its_kind() -> None:
+    services = make_services(with_demo=True)
+    rule = next(r for r in services.recurring.list_rules() if r.kind is TransactionKind.INCOME)
+    app = _run_part(
+        services,
+        "duzenli_islemler.py",
+        f"rule_form(services, services.recurring.get({rule.id!r}))",
+    )
+    _button(app, "Kaydet").click().run()
+    assert_clean(app)
+    saved = services.recurring.get(rule.id)
+    assert (saved.kind, saved.category_id) == (rule.kind, rule.category_id)
+
+
+def test_archived_category_is_not_offered_for_new_transactions() -> None:
+    services = make_services(with_demo=True)
+    services.categories.set_archived("giyim", True)
+    app = run_app(services, "ui/pages/islemler.py")
+    assert not any("Giyim" in option for option in app.selectbox[0].options)
+
+
+def test_due_payments_are_generated_when_the_day_changes() -> None:
+    today = [TODAY]
+    services = build_services(make_services(with_demo=True).repo, clock=lambda: today[0])
+    app = run_app(services)
+    before = len(services.repo.get_data().transactions)
+    today[0] = TODAY + timedelta(days=5)  # uygulama açık kaldı; 20'sindeki ödeme geldi
+    app.run()
+    assert_clean(app)
+    assert len(services.repo.get_data().transactions) > before
+
+
+def test_unopenable_data_shows_one_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken() -> JsonRepository:
+        raise StorageError("Dosya açılamadı.")
+
+    monkeypatch.setattr("ui.state.build_repository", broken)
+    app = AppTest.from_file(APP, default_timeout=60).run()
+    assert [error.value for error in app.error] == ["Dosya açılamadı."]
+
+
+def test_selection_key_changes_with_rows() -> None:
+    assert selection_key("t", ["a", "b"]) == selection_key("t", ["a", "b"])
+    assert selection_key("t", ["a", "b"]) != selection_key("t", ["b"])

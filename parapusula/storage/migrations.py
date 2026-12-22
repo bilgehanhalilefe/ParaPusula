@@ -16,7 +16,7 @@ from collections.abc import Callable
 from typing import Any
 
 from parapusula.config import SCHEMA_VERSION
-from parapusula.exceptions import StorageError
+from parapusula.exceptions import NewerSchemaError, StorageError
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ def migrate(
     if not isinstance(version, int) or version < 0:
         raise StorageError("Veri dosyasındaki şema sürümü geçersiz.")
     if version > target_version:
-        raise StorageError(
+        raise NewerSchemaError(
             f"Veri dosyası daha yeni bir sürümle (v{version}) yazılmış; "
             "lütfen uygulamayı güncelleyin."
         )

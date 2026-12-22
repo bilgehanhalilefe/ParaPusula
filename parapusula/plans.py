@@ -5,7 +5,7 @@ dosyada tutulur; ``parapusula.models`` onları yeniden dışa aktarır, bu yüzd
 ``from parapusula.models import Goal`` gibi içe aktarmalar aynen çalışır.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from datetime import date
 from typing import Any
 
@@ -109,9 +109,12 @@ class GoalContribution:
 
     date: date
     amount: int
+    allow_future: InitVar[bool] = False
 
-    def __post_init__(self) -> None:
-        self.date = ensure_not_future(as_date(self.date, "Katkı tarihi"), "Katkı tarihi")
+    def __post_init__(self, allow_future: bool) -> None:
+        self.date = as_date(self.date, "Katkı tarihi")
+        if not allow_future:
+            ensure_not_future(self.date, "Katkı tarihi")
         self.amount = validate_amount(self.amount, "Katkı tutarı")
 
     def to_dict(self) -> dict[str, Any]:
@@ -121,7 +124,7 @@ class GoalContribution:
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "GoalContribution":
         """JSON sözlüğünden katkı oluşturur."""
-        return cls(date=raw["date"], amount=raw["amount"])
+        return cls(date=raw["date"], amount=raw["amount"], allow_future=True)
 
 
 @dataclass

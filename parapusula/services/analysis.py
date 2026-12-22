@@ -13,7 +13,7 @@ import pandas as pd
 
 from parapusula.config import AVERAGE_INCOME_MONTHS
 from parapusula.enums import TransactionKind
-from parapusula.services.frames import expenses, in_month, in_range, incomes, total
+from parapusula.services.frames import expenses, in_month, in_range, incomes, one_off_mask, total
 from parapusula.utils.dates import WEEKEND_DAYS, add_months, count_weekdays, iter_days, week_start
 from parapusula.utils.money import round_to_kurus, safe_ratio
 
@@ -212,9 +212,12 @@ def weekday_averages(frame: pd.DataFrame, start: date, end: date) -> list[Weekda
     """Haftanın her günü için ortalama günlük harcamayı hesaplar.
 
     Bölen, dönemde o günden kaç tane olduğudur. Örneğin 4 pazartesi olan bir
-    ayda pazartesi günleri toplam 400 ₺ harcandıysa ortalama 100 ₺'dir.
+    ayda pazartesi günleri toplam 400 ₺ harcandıysa ortalama 100 ₺'dir. Tek
+    seferlik büyük harcamalar katılmaz: bir kez yapılan telefon tamiri o günü
+    "pahalı gün" yapmaz.
     """
     selected = _variable_expenses(frame, start, end)
+    selected = selected[~one_off_mask(selected, (end - start).days + 1)]
     sums = selected.groupby(selected["date"].dt.day_of_week)["amount"].sum()
     counts = count_weekdays(start, end)
     return [

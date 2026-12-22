@@ -102,6 +102,8 @@ ağırlıklar (en yeniden eskiye): 0,5 / 0,3 / 0,2
 - İçinde bulunulan ay tamamlanmadığı için kullanılmaz; son 3 **tam** ay kullanılır.
 - Verisi olmayan aylar atlanır, kalan ağırlıklar toplamı 1 olacak şekilde ölçeklenir.
 - En az 2 aylık veri gerekir.
+- Tek seferlik harcamalar (bkz. 3.1) ortalamaya katılmaz; haftanın günleri ortalamasında
+  da aynı kural geçerlidir.
 
 **Örnek:** Market (en yeniden eskiye) 3.000, 2.600, 2.800 ₺ →
 0,5 × 3.000 + 0,3 × 2.600 + 0,2 × 2.800 = 1.500 + 780 + 560 = **2.840 ₺**.

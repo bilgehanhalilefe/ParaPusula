@@ -9,7 +9,7 @@ yazmak için ``to_dict`` ve JSON'dan okumak için ``from_dict`` bulunur.
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from datetime import date
 from typing import Any
 
@@ -125,11 +125,14 @@ class Transaction:
     id: str = field(default_factory=new_id)
     created_at: str = field(default_factory=now_iso)
     updated_at: str = field(default_factory=now_iso)
+    allow_future: InitVar[bool] = False
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, allow_future: bool) -> None:
         self.kind = as_enum(TransactionKind, self.kind, "İşlem türü")
         self.amount = validate_amount(self.amount)
-        self.date = ensure_not_future(as_date(self.date, "İşlem tarihi"), "İşlem tarihi")
+        self.date = as_date(self.date, "İşlem tarihi")
+        if not allow_future:
+            ensure_not_future(self.date, "İşlem tarihi")
         self.category_id = validate_name(self.category_id, "Kategori")
         self.description = str(self.description or "").strip()
         if len(self.description) > MAX_DESCRIPTION_LENGTH:
@@ -163,7 +166,11 @@ class Transaction:
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "Transaction":
-        """JSON sözlüğünden işlem oluşturur."""
+        """JSON sözlüğünden işlem oluşturur.
+
+        İleri tarih denetimi yalnızca yeni girişte yapılır. Bilgisayarın saati geri
+        kalmışsa daha önce kaydedilmiş veri "bozuk" sayılmamalıdır.
+        """
         return cls(
             id=raw["id"],
             kind=raw["kind"],
@@ -177,6 +184,7 @@ class Transaction:
             import_hash=raw.get("import_hash"),
             created_at=raw.get("created_at") or now_iso(),
             updated_at=raw.get("updated_at") or now_iso(),
+            allow_future=True,
         )
 
 

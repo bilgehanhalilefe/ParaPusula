@@ -32,3 +32,7 @@ class StorageError(ParaPusulaError):
 
 class DataImportError(ParaPusulaError):
     """Banka ekstresi ya da TÜFE dosyası içe aktarılamadığında fırlatılır."""
+
+
+class NewerSchemaError(StorageError):
+    """Dosya uygulamanın daha yeni bir sürümüyle yazılmış; içerik bozuk değildir."""

@@ -18,7 +18,12 @@ from parapusula.services.analysis import MonthlySummary, WeekdayStat
 from parapusula.services.budget_service import BudgetLevel, BudgetStatus
 from parapusula.services.forecast import NextMonthForecast
 from parapusula.services.inflation import RealSeries
-from parapusula.utils.dates import TURKISH_WEEKDAYS, format_date, format_month
+from parapusula.utils.dates import (
+    TURKISH_WEEKDAYS,
+    TURKISH_WEEKDAYS_SHORT,
+    format_date,
+    format_month,
+)
 from parapusula.utils.money import (
     format_amount,
     format_percent,
@@ -107,7 +112,14 @@ def savings_rate_chart(summaries: list[MonthlySummary]) -> go.Figure:
         )
     )
     fig.add_hline(y=0, line_dash="dot", line_color=NEUTRAL_COLOR)
-    return _layout(fig, 300, yaxis_tickprefix="%")
+    percents = [int(rate * 100) for _, rate in points if rate is not None] or [0]
+    low, high = min(percents), max(percents)
+    step = max((high - low) // 5, 1)
+    step = next((s for s in (5, 10, 20, 25, 50, 100, 200, 500) if s >= step), step)
+    ticks = list(range(low // step * step, high + step + 1, step))
+    # Türkçede eksi yüzde "-%20" yazılır; plotly'nin öneki "%−20" üretirdi.
+    labels = [format_percent(Decimal(tick) / 100) for tick in ticks]
+    return _layout(fig, 300, yaxis_tickvals=ticks, yaxis_ticktext=labels)
 
 
 def budget_chart(statuses: list[BudgetStatus], categories: dict[str, Category]) -> go.Figure:
@@ -146,7 +158,7 @@ def weekday_chart(stats: list[WeekdayStat]) -> go.Figure:
     averages = [s.average or Decimal(0) for s in stats]
     fig = go.Figure(
         go.Bar(
-            x=list(TURKISH_WEEKDAYS),
+            x=list(TURKISH_WEEKDAYS_SHORT),
             y=[float(value) / 100 for value in averages],
             marker_color=[EXPENSE_COLOR if s.weekday >= 5 else INCOME_COLOR for s in stats],
             customdata=[
@@ -157,6 +169,15 @@ def weekday_chart(stats: list[WeekdayStat]) -> go.Figure:
         )
     )
     return _layout(fig, 300, **_lira_axis("y"))
+
+
+def _color_ceiling(values: list[list[int | None]]) -> float | None:
+    """Renk ölçeğinin üst sınırı (TL): harcama yapılan günlerin %95'lik dilimi.
+
+    Tek bir çok büyük gün ölçeği belirlerse bütün diğer günler aynı renkte görünür.
+    """
+    spent = sorted(v for row in values for v in row if v)
+    return spent[int((len(spent) - 1) * 0.95)] / 100 if spent else None
 
 
 def heatmap_chart(heatmap: pd.DataFrame) -> go.Figure:
@@ -176,7 +197,9 @@ def heatmap_chart(heatmap: pd.DataFrame) -> go.Figure:
             hovertemplate="%{y}, %{x} haftası<br>%{customdata}<extra></extra>",
             xgap=2,
             ygap=2,
-            colorbar={"title": "₺"},
+            zmin=0,
+            zmax=_color_ceiling(values),
+            colorbar={"title": "₺", "tickformat": ",.0f"},
         )
     )
     fig.update_yaxes(autorange="reversed")

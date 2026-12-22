@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import streamlit as st
 
+from parapusula.models import Goal
 from parapusula.services.container import ServiceContainer
 from parapusula.services.goal_service import GoalProgress, GoalStatus
 from parapusula.utils.dates import format_date, format_month, month_key
@@ -44,6 +45,11 @@ def _summary_text(progress: GoalProgress) -> str:
     goal = progress.goal
     if progress.status is GoalStatus.COMPLETED:
         return f"{format_amount(goal.target_amount)} biriktirildi, hedef tamam."
+    if progress.is_overdue:
+        return (
+            f"Hedef tarihi geçti, {format_amount(progress.remaining)} eksik kaldı. "
+            "Düzenle bölümünden yeni bir tarih belirleyebilirsin."
+        )
     lines = [
         f"Kalan {format_amount(progress.remaining)}.",
         f"Hedefe {progress.months_left} ay var; yetişmek için ayda "
@@ -54,9 +60,36 @@ def _summary_text(progress: GoalProgress) -> str:
         lines.append(
             f"Bu hızla {format_month(month_key(progress.estimated_completion))} civarında biter."
         )
+    elif progress.recent_monthly_rate:
+        lines.append("Bu hızla bitmesi 100 yıldan uzun sürer.")
     else:
         lines.append("Son üç ayda katkı olmadığı için bitiş tarihi tahmin edilemiyor.")
     return " ".join(lines)
+
+
+def contribution_history(services: ServiceContainer, goal: Goal) -> None:
+    """Geçmiş katkılar ve yanlış girilen katkıyı silme."""
+    items = goal.contributions
+
+    def label(position: int) -> str:
+        return f"{format_date(items[position].date)}, {format_amount(items[position].amount)}"
+
+    position = st.selectbox(
+        f"Geçmiş katkılar ({len(items)})",
+        list(reversed(range(len(items)))),
+        format_func=label,
+        key=f"contribution_pick_{goal.id}",
+    )
+    if confirm_action(
+        f"delete_contribution_{goal.id}",
+        "Seçili katkıyı sil",
+        f"{label(position)} tutarındaki katkı silinecek. Emin misin?",
+    ):
+        with ui_errors():
+            services.goals.remove_contribution(goal.id, position)
+            st.session_state.pop(f"contribution_pick_{goal.id}", None)
+            flash("Katkı silindi.")
+            st.rerun()
 
 
 def goal_card(services: ServiceContainer, progress: GoalProgress) -> None:
@@ -88,12 +121,7 @@ def goal_card(services: ServiceContainer, progress: GoalProgress) -> None:
                     flash(f"'{goal.name}' hedefine katkı eklendi.")
                     st.rerun()
             if goal.contributions:
-                history = sorted(goal.contributions, key=lambda c: c.date, reverse=True)
-                st.markdown(
-                    "\n".join(
-                        f"- {format_date(c.date)}: {format_amount(c.amount)}" for c in history
-                    )
-                )
+                contribution_history(services, goal)
 
         with st.expander("Düzenle ya da sil"):
             with st.form(f"edit_goal_{goal.id}", border=False):

@@ -15,8 +15,8 @@ from parapusula.exceptions import ValidationError
 KURUS_PER_LIRA = 100
 CURRENCY_SYMBOL = "₺"
 
-_THOUSANDS_WITH_DOT = re.compile(r"^\d{1,3}(\.\d{3})+$")
-_DIGITS = re.compile(r"^\d+$")
+_THOUSANDS_WITH_DOT = re.compile(r"^\d{1,3}(\.\d{3})+$", re.ASCII)
+_DIGITS = re.compile(r"^\d+$", re.ASCII)
 _SPACES = re.compile(r"[\s  ]+")
 
 
@@ -90,6 +90,11 @@ def parse_amount(text: str, *, allow_negative: bool = False) -> int:
     if not cleaned:
         raise ValidationError("Tutar boş olamaz.")
 
+    cleaned = cleaned.replace("−", "-").replace("–", "-")
+    if cleaned.startswith("(") and cleaned.endswith(")"):
+        # Muhasebe yazımı: (100,00) eksi 100 demektir.
+        cleaned = "-" + cleaned[1:-1]
+
     sign = 1
     if cleaned[0] in "+-":
         sign = -1 if cleaned[0] == "-" else 1
@@ -99,7 +104,7 @@ def parse_amount(text: str, *, allow_negative: bool = False) -> int:
         sign = -1
         cleaned = cleaned[:-1]
 
-    if not cleaned or not re.match(r"^[\d.,]+$", cleaned):
+    if not cleaned or not re.match(r"^[\d.,]+$", cleaned, re.ASCII):
         raise ValidationError(f"'{text}' geçerli bir tutar değil. Örnek: 1.234,56")
 
     integer_part, fraction = _split_number(cleaned)

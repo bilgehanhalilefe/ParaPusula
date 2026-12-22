@@ -9,6 +9,7 @@ from datetime import date
 
 import pandas as pd
 
+from parapusula.config import ONE_OFF_DAYS, ONE_OFF_MIN_OTHERS
 from parapusula.enums import TransactionKind
 from parapusula.models import Transaction
 from parapusula.utils.dates import month_key
@@ -82,3 +83,23 @@ def in_range(frame: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
 def total(frame: pd.DataFrame) -> int:
     """Tutar sütununun toplamını Python ``int`` olarak verir."""
     return int(frame["amount"].sum()) if not frame.empty else 0
+
+
+def one_off_mask(frame: pd.DataFrame, days: int) -> pd.Series:
+    """Tek seferlik büyük harcamaları işaretler (``frame`` yalnızca değişken giderler).
+
+    Bir işlem, kendisi dışındaki harcamaların ``ONE_OFF_DAYS`` günlük
+    toplamından büyükse tek seferliktir. En büyükten başlanır ve bulunan her
+    işlem ortalamadan çıkarılır; böylece iki büyük harcama birbirini gizlemez.
+    Karşılaştıracak yeterli işlem yoksa hiçbir şey işaretlenmez.
+    """
+    mask = pd.Series(False, index=frame.index)
+    ordered = frame["amount"].sort_values(ascending=False)
+    rest, others = int(ordered.sum()), len(ordered)
+    for index, amount in ordered.items():
+        rest -= int(amount)
+        others -= 1
+        if others < ONE_OFF_MIN_OTHERS or int(amount) * days <= ONE_OFF_DAYS * rest:
+            break
+        mask.at[index] = True
+    return mask

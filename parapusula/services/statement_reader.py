@@ -123,6 +123,18 @@ def _read_xlsx(raw: bytes) -> list[list[str]]:
     return rows
 
 
+def _unique_names(cells: list[str]) -> list[str]:
+    """Boş başlıkları adlandırır, aynı adlı sütunları numaralar ("Tutar", "Tutar (2)")."""
+    names: list[str] = []
+    for index, cell in enumerate(cells):
+        base = cell or f"Sütun {index + 1}"
+        name, counter = base, 2
+        while name in names:
+            name, counter = f"{base} ({counter})", counter + 1
+        names.append(name)
+    return names
+
+
 def read_statement(raw: bytes, filename: str) -> RawStatement:
     """CSV ya da XLSX ekstresini ham tabloya çevirir. Tarih ve tutar sütunlarını adlandıran
     satır başlıktır; ondan önceki hesap bilgisi satırları atlanır. Böyle bir satır
@@ -143,7 +155,7 @@ def read_statement(raw: bytes, filename: str) -> RawStatement:
     rows = rows[skipped:]
     if len(rows) < 2:
         raise DataImportError("Dosyada başlık satırından sonra veri yok.")
-    header = [cell or f"Sütun {index + 1}" for index, cell in enumerate(rows[0])]
+    header = _unique_names(rows[0])
     width = len(header)
     body = [(row + [""] * width)[:width] for row in rows[1:]]
     return RawStatement(header, body, encoding, delimiter, suffix.lstrip("."), skipped + 2)
@@ -177,6 +189,25 @@ def suggest_mapping(columns: list[str]) -> ColumnMapping | None:
         debit_column=find("borc"),
         credit_column=find("alacak"),
     )
+
+
+def suggest_date_format(statement: RawStatement, column: str) -> DateFormat:
+    """Sütundaki ilk dolu hücrelerin çoğuna uyan tarih biçimini önerir."""
+    index = statement.columns.index(column)
+    cells = [row[index].strip() for row in statement.rows if row[index].strip()][:30]
+
+    def score(date_format: DateFormat) -> int:
+        return sum(1 for cell in cells if _matches(cell, date_format))
+
+    return max(DateFormat, key=score)
+
+
+def _matches(text: str, date_format: DateFormat) -> bool:
+    try:
+        datetime.strptime(_TIME_SUFFIX.sub("", text), date_format.value)
+    except ValueError:
+        return False
+    return True
 
 
 def parse_statement_date(text: str, date_format: DateFormat) -> date:

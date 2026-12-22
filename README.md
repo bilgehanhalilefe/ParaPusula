@@ -74,6 +74,9 @@ pip install -r requirements.txt
 
 ## Çalıştırma
 
+Windows'ta kurulumdan sonra klasördeki **`baslat.bat`** dosyasına çift tıklamak yeterli.
+Komut satırından:
+
 ```bash
 python scripts/generate_demo_data.py   # isteğe bağlı: 6 aylık demo verisi
 streamlit run app.py
@@ -120,7 +123,7 @@ Demoya bilinçli olarak yerleştirilmiş durumlar:
 ## Testler ve kod kalitesi
 
 ```bash
-pytest          # 330 test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
+pytest          # 350+ test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
 ruff check .    # lint
 ruff format .   # biçimlendirme
 ```

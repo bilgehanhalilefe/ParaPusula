@@ -91,6 +91,16 @@ h2, h3 { letter-spacing: -0.012em; }
 .pp-row-date { color: var(--pp-soft); font-variant-numeric: tabular-nums; min-width: 5.4rem; }
 .pp-row-amount { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* --- dosya yükleme (Streamlit'in İngilizce yazıları) -------------------- */
+[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p {
+  font-size: 0; }
+[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p::after {
+  content: "Dosya seç"; font-size: 0.9rem; }
+[data-testid="stFileUploaderDropzoneInstructions"] { font-size: 0; }
+[data-testid="stFileUploaderDropzoneInstructions"] * { font-size: 0; }
+[data-testid="stFileUploaderDropzoneInstructions"]::after {
+  content: "ya da buraya sürükle"; font-size: 0.86rem; color: var(--pp-soft); }
+
 /* --- menü -------------------------------------------------------------- */
 [data-testid="stSidebarNav"] a[aria-current="page"] span { font-weight: 650; }
 [data-testid="stLogo"] { height: 1.9rem; max-width: none; }

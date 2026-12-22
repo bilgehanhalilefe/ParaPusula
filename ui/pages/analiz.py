@@ -108,7 +108,8 @@ def habits_section(services: ServiceContainer, months: list[str]) -> None:
     end = min(month_end(months[-1]), services.today())
     st.caption(
         f"{format_date(start)} – {format_date(end)} arası. Kira ve abonelik gibi düzenli ödemeler "
-        "günlük alışkanlıkları çarpıtmasın diye bu bölümde hariç tutulur."
+        "günlük alışkanlıkları çarpıtmasın diye bu bölümde hariç tutulur. Haftalık ortalamalara "
+        "tek seferlik büyük harcamalar da katılmaz."
     )
     stats = weekday_averages(frame, start, end)
     left, right = st.columns(2, gap="large")

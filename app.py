@@ -10,7 +10,7 @@ import streamlit as st
 
 from parapusula.config import PUBLIC_DEMO_NOTICE, is_public_demo
 from parapusula.logging_setup import setup_logging
-from ui.state import get_services, ui_errors
+from ui.state import get_services, services_ready, ui_errors
 from ui.theme import FAVICON, inject_styles, show_logo
 
 PAGES_DIR = "ui/pages"
@@ -27,6 +27,9 @@ def main() -> None:
     inject_styles()
     with ui_errors():
         get_services()
+    if not services_ready():
+        # Veri açılamadı: hata yukarıda gösterildi, sayfalar aynı hatayı tekrarlamasın.
+        st.stop()
 
     pages = {
         "": [_page("panel.py", "Özet", "space_dashboard", default=True)],

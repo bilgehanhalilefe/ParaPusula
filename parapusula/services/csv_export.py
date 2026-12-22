@@ -23,6 +23,11 @@ EXPORT_HEADERS: tuple[str, ...] = (
 )
 
 
+def _plain_text(text: str) -> str:
+    """Excel'in formül sanacağı metinlerin başına kesme işareti koyar ("=1+1" → "'=1+1")."""
+    return f"'{text}" if text.startswith(("=", "+", "-", "@")) else text
+
+
 def transactions_to_csv(transactions: list[Transaction], categories: dict[str, Category]) -> bytes:
     """İşlemleri ";" ayırıcılı, utf-8-sig kodlu CSV baytlarına çevirir."""
     buffer = io.StringIO()
@@ -34,8 +39,8 @@ def transactions_to_csv(transactions: list[Transaction], categories: dict[str, C
             [
                 format_date(tx.date),
                 tx.kind.label,
-                category.name if category else tx.category_id,
-                tx.description,
+                _plain_text(category.name if category else tx.category_id),
+                _plain_text(tx.description),
                 format_amount(tx.amount, symbol=False).replace(".", ""),
                 tx.payment_method.label,
                 tx.source.label,

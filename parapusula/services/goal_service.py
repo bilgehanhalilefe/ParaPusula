@@ -18,6 +18,7 @@ from parapusula.utils.dates import add_months, last_n_months, month_diff, month_
 from parapusula.utils.money import round_to_kurus
 
 RECENT_RATE_MONTHS = 3
+MAX_ESTIMATE_MONTHS = 1200  # 100 yıldan uzak bir bitiş tarihi anlamlı değildir
 
 
 class GoalStatus(StrEnum):
@@ -43,8 +44,10 @@ class GoalProgress:
         months_left: Hedef ayına kadar kalan ay sayısı (en az 1).
         required_monthly: Hedefe yetişmek için gereken aylık katkı (kuruş, yukarı yuvarlanır).
         recent_monthly_rate: Son 3 ayın ortalama aylık katkısı (kuruş).
-        estimated_completion: Bu hızla tahmini bitiş tarihi (hız 0 ise ``None``).
+        estimated_completion: Bu hızla tahmini bitiş tarihi (hız 0 ise ya da 100 yılı
+            aşıyorsa ``None``).
         status: Tamamlandı / yolunda / geride.
+        is_overdue: Hedef tarihi geçti ama hedef tamamlanmadı.
     """
 
     goal: Goal
@@ -54,6 +57,7 @@ class GoalProgress:
     recent_monthly_rate: int
     estimated_completion: date | None
     status: GoalStatus
+    is_overdue: bool = False
 
     @property
     def remaining(self) -> int:
@@ -94,10 +98,12 @@ def compute_progress(goal: Goal, today: date) -> GoalProgress:
     estimated: date | None = None
     if rate > 0:
         months_needed = int((Decimal(remaining) / rate).to_integral_value(rounding=ROUND_CEILING))
-        estimated = month_end(add_months(current_month, months_needed))
+        if months_needed <= MAX_ESTIMATE_MONTHS:
+            estimated = month_end(add_months(current_month, months_needed))
     on_track = goal.target_date >= today and rate >= required
     status = GoalStatus.ON_TRACK if on_track else GoalStatus.BEHIND
-    return GoalProgress(goal, saved, months_left, required, rate, estimated, status)
+    overdue = goal.target_date < today
+    return GoalProgress(goal, saved, months_left, required, rate, estimated, status, overdue)
 
 
 class GoalService:
@@ -163,6 +169,22 @@ class GoalService:
         goal.contributions.sort(key=lambda item: item.date)
         self._repo.save()
         return contribution
+
+    def remove_contribution(self, goal_id: str, position: int) -> None:
+        """Yanlış girilmiş bir katkıyı siler.
+
+        Args:
+            goal_id: Hedef kimliği.
+            position: Katkının ``goal.contributions`` içindeki sırası.
+
+        Raises:
+            NotFoundError: Hedef ya da katkı yoksa.
+        """
+        contributions = self.get(goal_id).contributions
+        if not 0 <= position < len(contributions):
+            raise NotFoundError("Katkı bulunamadı; silinmiş olabilir.")
+        del contributions[position]
+        self._repo.save()
 
     def progress(self, goal: Goal, today: date | None = None) -> GoalProgress:
         """Hedefin ilerleme özetini verir."""

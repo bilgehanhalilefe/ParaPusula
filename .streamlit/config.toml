@@ -12,6 +12,8 @@ magicEnabled = false
 [server]
 # static/ klasöründeki yazı tipleri buradan sunulur (internet bağlantısı gerekmez).
 enableStaticServing = true
+# Ekstre ve yedek dosyaları için fazlasıyla yeterli (MB).
+maxUploadSize = 20
 
 # ---------------------------------------------------------------------------
 # Görünüm: banka hesap cüzdanı. Mürekkep mavisi kapak (menü), beyaz sayfa, ince

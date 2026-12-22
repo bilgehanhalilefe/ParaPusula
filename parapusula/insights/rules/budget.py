@@ -100,11 +100,19 @@ class MonthEndDeficitRule(InsightRule):
             budget_left = (
                 forecast.projected_income - forecast.recurring_expense - forecast.variable_expense
             )
-            daily_target = max(round_to_kurus(Decimal(budget_left) / forecast.remaining_days), 0)
-            message += (
-                f" Kalan {forecast.remaining_days} günde günlük harcamanı "
-                f"{format_amount(daily_target)} altında tutarsan açık kapanır."
-            )
+            if budget_left > 0:
+                daily_target = round_to_kurus(Decimal(budget_left) / forecast.remaining_days)
+                message += (
+                    f" Kalan {forecast.remaining_days} günde günlük harcamanı "
+                    f"{format_amount(daily_target)} altında tutarsan açık kapanır."
+                )
+            else:
+                message += (
+                    f" Bu ayın beklenen geliri şimdiden {format_amount(-budget_left)} aşıldı; "
+                    "bundan sonra hiç harcamasan da açık kapanmaz, yalnızca büyümesini önlersin."
+                    if budget_left < 0
+                    else " Bu ayın gelirinin tamamı harcandı."
+                )
         return [
             Insight(
                 id=self.rule_id,

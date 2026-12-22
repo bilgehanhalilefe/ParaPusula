@@ -90,6 +90,13 @@ def cpi_tab(services: ServiceContainer) -> None:
             st.rerun()
 
 
+def _decode_json(raw: bytes) -> str:
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValidationError("Bu bir ParaPusula JSON dosyası değil (metin okunamadı).") from exc
+
+
 def _replace_all(services: ServiceContainer, data_text: str) -> None:
     services.repo.replace_data(parse_app_data(data_text))
     reset_services()
@@ -149,7 +156,7 @@ def data_tab(services: ServiceContainer) -> None:
         "Mevcut veri bu dosyadakiyle değiştirilecek (önce yedek alınır).",
     ):
         with ui_errors():
-            _replace_all(services, upload.getvalue().decode("utf-8-sig"))
+            _replace_all(services, _decode_json(upload.getvalue()))
             flash("Veri dosyadan yüklendi.")
             st.rerun()
 

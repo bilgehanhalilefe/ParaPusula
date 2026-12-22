@@ -26,12 +26,10 @@ from parapusula.config import (
     FORECAST_MIN_ELAPSED_DAYS,
     NEXT_MONTH_MIN_MONTHS,
     NEXT_MONTH_WEIGHTS,
-    ONE_OFF_DAYS,
-    ONE_OFF_MIN_OTHERS,
 )
 from parapusula.enums import TransactionKind
 from parapusula.models import RecurringRule
-from parapusula.services.frames import expenses, in_month, incomes, total
+from parapusula.services.frames import expenses, in_month, incomes, one_off_mask, total
 from parapusula.services.schedule import occurrences
 from parapusula.utils.dates import (
     add_months,
@@ -88,26 +86,6 @@ def _future_recurring(
 def _variable(frame: pd.DataFrame) -> pd.DataFrame:
     selected = expenses(frame)
     return selected[~selected["is_recurring"]]
-
-
-def one_off_mask(frame: pd.DataFrame, days: int) -> pd.Series:
-    """Tek seferlik büyük harcamaları işaretler (``frame`` yalnızca değişken giderler).
-
-    Bir işlem, kendisi dışındaki harcamaların ``ONE_OFF_DAYS`` günlük
-    toplamından büyükse tek seferliktir. En büyükten başlanır ve bulunan her
-    işlem ortalamadan çıkarılır; böylece iki büyük harcama birbirini gizlemez.
-    Karşılaştıracak yeterli işlem yoksa hiçbir şey işaretlenmez.
-    """
-    mask = pd.Series(False, index=frame.index)
-    ordered = frame["amount"].sort_values(ascending=False)
-    rest, others = int(ordered.sum()), len(ordered)
-    for index, amount in ordered.items():
-        rest -= int(amount)
-        others -= 1
-        if others < ONE_OFF_MIN_OTHERS or int(amount) * days <= ONE_OFF_DAYS * rest:
-            break
-        mask.at[index] = True
-    return mask
 
 
 def fallback_daily_rate(frame: pd.DataFrame, month: str) -> Decimal | None:
@@ -250,7 +228,8 @@ def next_month_forecast(
     İçinde bulunulan ay henüz bitmediği için kullanılmaz; son 3 tam ay
     (en yeniden eskiye 0,5 / 0,3 / 0,2 ağırlıkla) kullanılır. Verisi olmayan
     aylar atlanır ve kalan ağırlıklar toplamları 1 olacak şekilde ölçeklenir.
-    En az 2 aylık veri yoksa tahmin yapılmaz.
+    En az 2 aylık veri yoksa tahmin yapılmaz. Tek seferlik büyük harcamaların
+    gelecek ay tekrarlanması beklenmediği için onlar ortalamaya katılmaz.
     """
     target = add_months(current_month, 1)
     candidates = [add_months(current_month, -offset) for offset in range(1, 4)]
@@ -264,9 +243,12 @@ def next_month_forecast(
         return NextMonthForecast(target, [], used, has_enough_data=False)
 
     weight_sum = sum((weight for _, weight in weighted), start=Decimal(0))
+    history = _variable(frame[frame["month"].isin(used)])
+    days = sum(days_in_month(*parse_month_key(m)) for m in used)
+    usual = history[~one_off_mask(history, days)]
     variable_totals: dict[str, Decimal] = {}
     for month, weight in weighted:
-        grouped = _variable(in_month(frame, month)).groupby("category_id")["amount"].sum()
+        grouped = usual[usual["month"] == month].groupby("category_id")["amount"].sum()
         for category_id, amount in grouped.items():
             share = Decimal(int(amount)) * weight / weight_sum
             variable_totals[str(category_id)] = variable_totals.get(str(category_id), 0) + share

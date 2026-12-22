@@ -37,11 +37,14 @@ def find_header_row(rows: list[list[str]]) -> int | None:
 def detect_encoding(raw: bytes) -> str:
     """Bayt dizisinin kodlamasını tahmin eder.
 
-    Sıra: BOM varsa utf-8-sig → geçerli UTF-8 ise utf-8 → 0x80-0x9F
+    Sıra: UTF-16 BOM'u varsa utf-16 → UTF-8 BOM'u varsa utf-8-sig
+    → geçerli UTF-8 ise utf-8 → 0x80-0x9F
     aralığında bayt varsa cp1254 (bu aralık ISO-8859-9'da kontrol
     karakteridir, cp1254'te ise "€", "‰" gibi işaretlerdir) → değilse
     iso-8859-9. Türkçe harfler iki tek baytlı kodlamada aynı yerdedir.
     """
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return "utf-16"
     if raw.startswith(b"\xef\xbb\xbf"):
         return "utf-8-sig"
     try:
@@ -96,8 +99,8 @@ def decode_bytes(raw: bytes) -> tuple[str, str]:
     """
     encoding = detect_encoding(raw)
     try:
-        return raw.decode(encoding), encoding
-    except UnicodeDecodeError as exc:  # pragma: no cover - tek baytlı kodlamalar hata vermez
+        return raw.decode(encoding).replace("\x00", ""), encoding
+    except UnicodeDecodeError as exc:
         raise DataImportError("Dosyanın karakter kodlaması anlaşılamadı.") from exc
 
 
@@ -108,15 +111,26 @@ def read_csv_rows(raw: bytes) -> tuple[list[list[str]], str, str]:
         (satırlar, kodlama, ayırıcı). Boş satırlar atlanır.
 
     Raises:
-        DataImportError: Dosya boşsa.
+        DataImportError: Dosya boşsa ya da CSV olarak okunamıyorsa.
     """
     text, encoding = decode_bytes(raw)
+    try:
+        rows, delimiter = _split_rows(text)
+    except csv.Error as exc:
+        raise DataImportError(
+            "Dosya CSV olarak okunamadı; tırnak işaretleri ya da hücreler hatalı olabilir."
+        ) from exc
+    if not rows:
+        raise DataImportError("Dosya boş.")
+    return rows, encoding, delimiter
+
+
+def _split_rows(text: str) -> tuple[list[list[str]], str]:
+    """Metni algılanan ayırıcıyla hücrelere böler; boş satırları atlar."""
     delimiter = detect_delimiter(text)
     rows = [
         [cell.strip() for cell in row]
         for row in csv.reader(io.StringIO(text), delimiter=delimiter)
         if any(cell.strip() for cell in row)
     ]
-    if not rows:
-        raise DataImportError("Dosya boş.")
-    return rows, encoding, delimiter
+    return rows, delimiter

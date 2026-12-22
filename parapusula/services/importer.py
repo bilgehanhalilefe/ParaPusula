@@ -111,7 +111,8 @@ def build_preview(
     preview: list[PreviewRow] = []
     for index, cells in enumerate(statement.rows, start=statement.first_row_number):
         row = dict(zip(statement.columns, cells, strict=True))
-        description = row[mapping.description_column].strip()[:MAX_DESCRIPTION_LENGTH]
+        # Excel hücresindeki satır sonları tek boşluğa iner.
+        description = " ".join(row[mapping.description_column].split())[:MAX_DESCRIPTION_LENGTH]
         try:
             day = parse_statement_date(row[mapping.date_column], mapping.date_format)
             signed = parse_signed_amount(row, mapping)

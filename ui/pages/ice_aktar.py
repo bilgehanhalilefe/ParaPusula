@@ -12,6 +12,7 @@ from parapusula.services.statement_reader import (
     DateFormat,
     RawStatement,
     read_statement,
+    suggest_date_format,
     suggest_mapping,
 )
 from parapusula.utils.dates import format_date
@@ -58,6 +59,9 @@ def mapping_form(statement: RawStatement) -> ColumnMapping | None:
     suggestion = suggest_mapping(statement.columns)
     columns = statement.columns
     optional = [NONE_OPTION, *columns]
+    formats = list(DateFormat)
+    date_guess = suggestion.date_column if suggestion else columns[0]
+    suggested_format = suggest_date_format(statement, date_guess)
     with st.form("mapping_form", border=True):
         st.markdown("**Sütun eşleme.** Önerilen eşleme otomatik seçildi, kontrol et.")
         first, second, third = st.columns(3)
@@ -70,7 +74,10 @@ def mapping_form(statement: RawStatement) -> ColumnMapping | None:
             index=_index(columns, suggestion and suggestion.description_column),
         )
         date_format = third.selectbox(
-            "Tarih biçimi", list(DateFormat), format_func=lambda item: item.label
+            "Tarih biçimi",
+            formats,
+            index=formats.index(suggested_format),
+            format_func=lambda item: item.label,
         )
         has_split = bool(suggestion and not suggestion.amount_column and suggestion.debit_column)
         mode = st.radio("Tutar", AMOUNT_MODES, index=int(has_split), horizontal=True)

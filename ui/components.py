@@ -6,6 +6,7 @@ metin (kategori adı, açıklama) HTML'e konmadan önce ``html.escape`` ile
 kaçırılır.
 """
 
+import hashlib
 import html
 from collections.abc import Callable
 from decimal import Decimal
@@ -109,10 +110,19 @@ def category_formatter(categories: dict[str, Category]) -> Callable[[str], str]:
     return formatter
 
 
-def kind_selector(key: str, label: str = "Tür") -> TransactionKind:
-    """Gelir/gider seçimi (yatay)."""
+def kind_selector(
+    key: str, label: str = "Tür", default: TransactionKind = TransactionKind.EXPENSE
+) -> TransactionKind:
+    """Gelir/gider seçimi (yatay). Düzenleme formları kaydın türünü ``default`` olarak verir."""
     kinds = [TransactionKind.EXPENSE, TransactionKind.INCOME]
-    return st.radio(label, kinds, format_func=lambda kind: kind.label, horizontal=True, key=key)
+    return st.radio(
+        label,
+        kinds,
+        index=kinds.index(default),
+        format_func=lambda kind: kind.label,
+        horizontal=True,
+        key=key,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -322,6 +332,16 @@ def transactions_frame(
             "Kaynak": [tx.source.label for tx in transactions],
         }
     )
+
+
+def selection_key(name: str, ids: list[str]) -> str:
+    """Satır seçilebilen tablonun anahtarı; satırlar değişince seçim sıfırlanır.
+
+    Streamlit seçimi satır numarasıyla hatırlar. Anahtar sabit olsaydı bir kayıt
+    silindiğinde ya da liste yeniden sıralandığında seçim başka bir kayda kayardı.
+    """
+    digest = hashlib.sha256("|".join(ids).encode("utf-8")).hexdigest()[:16]
+    return f"{name}_{digest}"
 
 
 def right_aligned(*columns: str) -> dict[str, object]:

@@ -101,12 +101,19 @@ def test_budget_near_limit_mentions_remaining_days_in_current_month() -> None:
 # 5 ----------------------------------------------------------------------
 def test_month_end_deficit() -> None:
     deficit = ctx(
-        [income(100000, date(2026, 6, 1)), make_tx(200000, date(2026, 6, 10))], month="2026-06"
+        [income(210000, date(2026, 6, 1)), make_tx(200000, date(2026, 6, 10))], month="2026-06"
     )
     insights = run(MonthEndDeficitRule, deficit)
     assert insights[0].severity is Severity.CRITICAL
     assert "açıkla kapatacaksın" in insights[0].message
-    assert "Kalan 10 günde" in insights[0].message
+    assert "Kalan 10 günde günlük harcamanı 10,00 ₺ altında" in insights[0].message
+    # Gelir zaten aşıldıysa "0 ₺ harcarsan kapanır" gibi yanlış bir öneri verilmez.
+    exhausted = ctx(
+        [income(100000, date(2026, 6, 1)), make_tx(200000, date(2026, 6, 10))], month="2026-06"
+    )
+    (insight,) = run(MonthEndDeficitRule, exhausted)
+    assert "açık kapanmaz" in insight.message
+    assert "altında tutarsan" not in insight.message
 
     healthy = ctx(
         [income(1000000, date(2026, 6, 1)), make_tx(200000, date(2026, 6, 10))], month="2026-06"

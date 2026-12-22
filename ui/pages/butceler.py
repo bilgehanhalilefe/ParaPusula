@@ -47,6 +47,10 @@ def _parse_limits(edited: pd.DataFrame, ids: list[str]) -> dict[str, int | None]
     return limits
 
 
+def _active_categories(services: ServiceContainer) -> list[Category]:
+    return services.categories.list_categories(TransactionKind.EXPENSE, include_archived=False)
+
+
 def limit_editor(services: ServiceContainer, month: str) -> None:
     """Ayın limitlerini düzenleme tablosu."""
     effective = services.budgets.effective_budget(month)
@@ -55,7 +59,9 @@ def limit_editor(services: ServiceContainer, month: str) -> None:
             f"Bu ay için ayrı bir bütçe kaydedilmedi; {format_month(effective.source_month)} "
             "bütçesi geçerli. Kaydettiğinde bu aya özel bütçe oluşur."
         )
-    categories = services.categories.list_categories(TransactionKind.EXPENSE)
+    categories = services.categories.list_categories(
+        TransactionKind.EXPENSE, include_archived=False
+    )
     ids = [category.id for category in categories]
     table = pd.DataFrame(
         {
@@ -106,7 +112,12 @@ def suggestion_panel(services: ServiceContainer, month: str) -> None:
             help="Kira ve abonelik gibi düzenli ödemelere uygulanmaz.",
         )
         suggested = suggest_limits(services.frame(), month, Decimal(percent) / 100)
-        active = {c.id for c in services.categories.list_categories(TransactionKind.EXPENSE)}
+        active = {
+            c.id
+            for c in services.categories.list_categories(
+                TransactionKind.EXPENSE, include_archived=False
+            )
+        }
         suggested = {key: value for key, value in suggested.items() if key in active}
         if not suggested:
             st.caption("Öneri için bu aydan önce en az iki aylık harcama kaydı gerekiyor.")

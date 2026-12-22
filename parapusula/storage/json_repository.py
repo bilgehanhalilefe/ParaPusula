@@ -35,7 +35,7 @@ from parapusula.config import (
     SAMPLE_CPI_FILE,
 )
 from parapusula.defaults import default_app_data
-from parapusula.exceptions import ParaPusulaError, StorageError, ValidationError
+from parapusula.exceptions import NewerSchemaError, ParaPusulaError, StorageError, ValidationError
 from parapusula.storage.base import BackupInfo, Repository
 from parapusula.storage.serialization import dump_json, parse_app_data, serialize_app_data
 
@@ -152,8 +152,9 @@ class JsonRepository(Repository):
             return parse_app_data(_read_text(self.data_file))
         except ParaPusulaError as exc:
             logger.error("Veri dosyası okunamadı: %s", exc.user_message)
-            if isinstance(exc.__cause__, OSError):
-                # Dosya kilitli ya da erişim yok: içerik bozuk değildir, yedekle ezilmemeli.
+            if isinstance(exc, NewerSchemaError) or isinstance(exc.__cause__, OSError):
+                # Yeni sürüm dosyası, kilit ya da erişim sorunu: içerik bozuk değildir,
+                # yedekle ezilmemeli.
                 raise
             return self._recover(exc)
 

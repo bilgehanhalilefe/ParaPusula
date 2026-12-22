@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from parapusula.enums import Frequency, PaymentMethod
+from parapusula.enums import Frequency, PaymentMethod, TransactionKind
 from parapusula.models import RecurringRule
 from parapusula.services.container import ServiceContainer
 from parapusula.services.schedule import monthly_equivalent
@@ -21,6 +21,7 @@ from ui.components import (
     kind_selector,
     page_header,
     right_aligned,
+    selection_key,
 )
 from ui.state import flash, get_services, show_flash, ui_errors
 
@@ -38,9 +39,11 @@ def _day_text(rule: RecurringRule) -> str:
 def rule_form(services: ServiceContainer, rule: RecurringRule | None = None) -> None:
     """Yeni kural ya da var olan kuralı düzenleme formu."""
     suffix = rule.id if rule else "new"
-    kind = kind_selector(f"rule_kind_{suffix}")
+    kind = kind_selector(
+        f"rule_kind_{suffix}", default=rule.kind if rule else TransactionKind.EXPENSE
+    )
     categories = services.categories.category_map()
-    options = [c.id for c in services.categories.list_categories(kind)]
+    options = [c.id for c in services.categories.list_categories(kind, include_archived=False)]
     if rule and rule.kind is kind and rule.category_id not in options:
         options.append(rule.category_id)
     frequencies = list(Frequency)
@@ -173,7 +176,7 @@ def render() -> None:
         column_config=right_aligned("Tutar", "Aylık karşılık"),
         on_select="rerun",
         selection_mode="single-row",
-        key="rules_table",
+        key=selection_key("rules_table", [rule.id for rule in rules]),
     )
     st.caption(
         "Vadesi gelen işlemler uygulama açıldığında otomatik oluşturulur. "

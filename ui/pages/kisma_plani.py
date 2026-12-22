@@ -7,6 +7,7 @@ import streamlit as st
 
 from parapusula.services.container import ServiceContainer
 from parapusula.services.forecast import typical_variable_spend
+from parapusula.services.goal_service import MAX_ESTIMATE_MONTHS
 from parapusula.services.planning import goal_impacts, plan_cuts
 from parapusula.utils.dates import month_key
 from parapusula.utils.money import format_amount
@@ -36,7 +37,9 @@ def cut_sliders(services: ServiceContainer, typical: dict[str, int]) -> dict[str
 
 
 def _months(value: int | None) -> str:
-    return f"{value} ay" if value is not None else "katkı yok"
+    if value is None:
+        return "katkı yok"
+    return f"{value} ay" if value <= MAX_ESTIMATE_MONTHS else "100 yıldan uzun"
 
 
 def results(services: ServiceContainer, typical: dict[str, int], cuts: dict[str, Decimal]) -> None:

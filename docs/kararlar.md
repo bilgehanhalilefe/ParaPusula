@@ -385,3 +385,21 @@ giriş" farklı durumlar olduğu için eklendi.
 - **Gerekçe:** `reportlab` yalnızca `pip` ile kurulur ve Windows'ta da aynı çıktıyı verir.
   Rapor yeni hesap yapmaz, öneri motorunun bağlamını (`InsightContext`) kullanır. PDF'in
   yerleşik yazı tiplerinde "ğ", "ş", "ı" ve "₺" olmadığı için Archivo gömülür.
+
+## 28. İkinci denetim
+
+Kod baştan okundu; 60 rastgele senaryoda yaklaşık 4.200 işlem yapıldı, demo verisi 148
+farklı tarihte (artık yıl ve yıl sonu dahil) denendi. Bulunan hataların testleri
+`tests/test_regressions.py` ve `tests/test_ui_flows.py` içindedir. Kalıcı kararlar:
+
+- **İleri tarih denetimi yalnızca girişte.** Dosyadan okurken de yapılıyordu; bilgisayarın
+  saati geri kalınca bütün veri "bozuk" sayılıp uygulama boş açılıyordu.
+- **Yeni sürüm dosyası bozuk değildir.** Yedekle değiştirilmez, kullanıcıya güncelleme önerilir.
+- **Tablo seçimi satırlara bağlıdır.** Streamlit seçimi satır numarasıyla hatırlar; bir kayıt
+  silinince seçim alttakine kayıyordu. Tablo anahtarı satır kimliklerinden üretilir.
+- **Düzenleme formu kaydın türüyle açılır.** Form her zaman "Gider" ile açıldığı için
+  kaydedilen gelir gidere dönüyordu.
+- **Gün değişince üretim.** Uygulama gece açık kalırsa vadesi gelen ödemeler ertesi günün ilk
+  etkileşiminde oluşturulur.
+- **100 yıldan uzak bitiş tarihi gösterilmez.** Çok küçük katkılar takvim sınırını aşıp
+  sayfayı çökertiyordu.

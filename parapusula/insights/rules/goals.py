@@ -35,6 +35,13 @@ class GoalStatusRule(InsightRule):
                     f"{format_amount(progress.required_monthly)}."
                 )
                 severity, priority = Severity.POSITIVE, 32
+            elif progress.is_overdue:
+                message = (
+                    f"“{goal.name}” hedefinin tarihi {format_date(goal.target_date)} geçti; "
+                    f"{format_amount(progress.remaining)} eksik. Hedefler sayfasından yeni bir "
+                    "tarih belirleyebilirsin."
+                )
+                severity, priority = Severity.WARNING, 68
             else:
                 message = (
                     f"“{goal.name}” hedefinde gerideysin: {format_date(goal.target_date)} "

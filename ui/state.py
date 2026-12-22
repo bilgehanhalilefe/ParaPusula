@@ -25,6 +25,7 @@ from ui.components import note
 logger = logging.getLogger("parapusula.ui")
 
 _SERVICES_KEY = "services"
+_GENERATED_KEY = "recurring_generated_on"
 _FLASH_KEY = "flash_messages"
 _FLASH_KINDS = ("success", "info", "warning", "error")
 # Bildirim türü → (not kartı tonu, etiket). Hatalar st.error ile gösterilir.
@@ -47,36 +48,53 @@ def build_repository() -> Repository:
     return JsonRepository(data_file=DATA_FILE)
 
 
+def services_ready() -> bool:
+    """Servisler kurulabildi mi (veri dosyası açılamadıysa ``False``)."""
+    return _SERVICES_KEY in st.session_state
+
+
 def get_services() -> ServiceContainer:
-    """Oturumun servislerini verir; ilk çağrıda kurar ve vadesi gelen düzenli işlemleri üretir."""
+    """Oturumun servislerini verir; ilk çağrıda kurar.
+
+    Her çağrıda başka sekmede yapılmış değişiklikler yüklenir ve gün değiştiyse
+    vadesi gelen düzenli işlemler üretilir (uygulama gece açık kalmış olabilir).
+    """
     if _SERVICES_KEY not in st.session_state:
         repo = build_repository()
-        services = build_services(repo)
         repo.get_data()
-        try:
-            created = services.recurring.generate_due()
-        except ParaPusulaError as exc:
-            repo.warnings.append(f"Düzenli işlemler oluşturulamadı: {exc.user_message}")
-        else:
-            if created:
-                flash(f"Vadesi gelen {len(created)} düzenli işlem otomatik oluşturuldu.", "info")
-        st.session_state[_SERVICES_KEY] = services
+        st.session_state[_SERVICES_KEY] = build_services(repo)
     elif st.session_state[_SERVICES_KEY].repo.refresh():
         # Başka bir sekmede kayıt yapılmış: servis önbellekleri de yenilensin.
         reset_services()
-    return st.session_state[_SERVICES_KEY]
+    services: ServiceContainer = st.session_state[_SERVICES_KEY]
+    if st.session_state.get(_GENERATED_KEY) != services.today():
+        st.session_state[_GENERATED_KEY] = services.today()
+        _generate_due(services)
+    return services
+
+
+def _generate_due(services: ServiceContainer) -> None:
+    """Vadesi gelen düzenli işlemleri üretir; hata uygulamanın açılmasını engellemez."""
+    try:
+        created = services.recurring.generate_due()
+    except ParaPusulaError as exc:
+        services.repo.warnings.append(f"Düzenli işlemler oluşturulamadı: {exc.user_message}")
+        return
+    if created:
+        flash(f"Vadesi gelen {len(created)} düzenli işlem otomatik oluşturuldu.", "info")
 
 
 def reset_services() -> None:
     """Veri toptan değiştiğinde (demo, geri yükleme, sıfırlama) servisleri yeniden kurar.
 
     Aynı repository korunur; yalnızca servislerin önbellekleri (ör. TÜFE)
-    temizlenmiş olur.
+    temizlenir ve geri yüklenen eski verideki vadesi gelmiş ödemeler üretilir.
     """
     current: ServiceContainer | None = st.session_state.get(_SERVICES_KEY)
     if current is None:
         return
     st.session_state[_SERVICES_KEY] = build_services(current.repo, current.clock)
+    st.session_state.pop(_GENERATED_KEY, None)
 
 
 def flash(message: str, kind: str = "success") -> None:

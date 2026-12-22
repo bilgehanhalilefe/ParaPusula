@@ -9,7 +9,7 @@ from parapusula.exceptions import ValidationError
 from parapusula.models import Category
 from parapusula.services.category_service import PROTECTED_CATEGORY_IDS
 from parapusula.services.container import ServiceContainer
-from ui.components import category_formatter, confirm_action, kind_selector
+from ui.components import category_formatter, confirm_action, kind_selector, selection_key
 from ui.state import flash, ui_errors
 
 DEFAULT_COLOR = "#8E8A82"
@@ -84,7 +84,9 @@ def _edit_category(services: ServiceContainer, category: Category) -> None:
 
     usage = services.categories.usage_count(category.id)
     targets = [
-        c.id for c in services.categories.list_categories(category.kind) if c.id != category.id
+        c.id
+        for c in services.categories.list_categories(category.kind, include_archived=False)
+        if c.id != category.id
     ]
     if usage and targets:
         with st.form(f"move_{category.id}", border=False):
@@ -119,7 +121,7 @@ def categories_tab(services: ServiceContainer) -> None:
         hide_index=True,
         on_select="rerun",
         selection_mode="single-row",
-        key="category_table",
+        key=selection_key("category_table", [c.id for c in categories]),
         column_config={"Renk": st.column_config.TextColumn(width="small")},
     )
     st.caption(
@@ -153,7 +155,7 @@ def rules_tab(services: ServiceContainer) -> None:
     )
     with st.expander("Yeni kural"):
         kind = kind_selector("new_rule_kind")
-        options = [c.id for c in services.categories.list_categories(kind)]
+        options = [c.id for c in services.categories.list_categories(kind, include_archived=False)]
         with st.form("new_rule", clear_on_submit=True, border=False):
             first, second, third = st.columns([2, 2, 1])
             keyword = first.text_input("Anahtar kelime", placeholder="Örn. migros")
@@ -182,7 +184,11 @@ def rules_tab(services: ServiceContainer) -> None:
         }
     )
     event = st.dataframe(
-        table, hide_index=True, on_select="rerun", selection_mode="single-row", key="rule_table"
+        table,
+        hide_index=True,
+        on_select="rerun",
+        selection_mode="single-row",
+        key=selection_key("rule_table", [r.id for r in rules]),
     )
     rows = event.selection.rows if event is not None else []
     if not rows or rows[0] >= len(rules):
@@ -193,7 +199,7 @@ def rules_tab(services: ServiceContainer) -> None:
         if rule.category_id in categories
         else TransactionKind.EXPENSE
     )
-    options = [c.id for c in services.categories.list_categories(kind)]
+    options = [c.id for c in services.categories.list_categories(kind, include_archived=False)]
     if rule.category_id not in options:
         options.append(rule.category_id)
     with st.form(f"edit_rule_{rule.id}", border=True):
