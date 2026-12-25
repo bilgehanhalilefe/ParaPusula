@@ -71,6 +71,8 @@ def parse_month_key(key: str) -> tuple[int, int]:
     year, month = int(match.group(1)), int(match.group(2))
     if not 1 <= month <= 12:
         raise ValidationError(f"'{key}' geçerli bir ay değil (ay 1-12 arasında olmalı).")
+    if year < 1:
+        raise ValidationError(f"'{key}' geçerli bir ay değil.")
     return year, month
 
 

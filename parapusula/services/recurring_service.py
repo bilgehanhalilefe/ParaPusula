@@ -18,7 +18,7 @@ from decimal import Decimal
 
 import pandas as pd
 
-from parapusula.config import IMPORT_MATCH_DAYS
+from parapusula.config import IMPORT_MATCH_DAYS, MAX_RECURRING_PAST_YEARS
 from parapusula.enums import Frequency, PaymentMethod, TransactionKind, TransactionSource
 from parapusula.exceptions import NotFoundError, ValidationError
 from parapusula.models import RecurringRule, Transaction
@@ -89,6 +89,14 @@ class RecurringService:
         if category is None or category.kind is not kind:
             raise ValidationError("Düzenli işlemin kategorisi, türüyle uyumlu olmalı.")
 
+    def _check_start(self, start_date: date) -> None:
+        """Çok eski başlangıcı reddeder: yanlış yazılmış bir yıl binlerce kayıt üretirdi."""
+        if self._clock() - start_date > timedelta(days=366 * MAX_RECURRING_PAST_YEARS):
+            raise ValidationError(
+                f"Başlangıç en fazla {MAX_RECURRING_PAST_YEARS} yıl öncesi olabilir. "
+                "Yılı kontrol et."
+            )
+
     def add(
         self,
         *,
@@ -105,6 +113,7 @@ class RecurringService:
     ) -> RecurringRule:
         """Yeni düzenli işlem kuralı ekler."""
         self._check_category(category_id, kind)
+        self._check_start(start_date)
         rule = RecurringRule(
             name=name,
             kind=kind,
@@ -148,6 +157,8 @@ class RecurringService:
         merged = {**current.to_dict(), **changes, "id": current.id}
         updated = RecurringRule(**{key: merged[key] for key in merged})
         self._check_category(updated.category_id, updated.kind)
+        if updated.start_date != current.start_date:
+            self._check_start(updated.start_date)
         if updated.active and not current.active:
             # Durdurulduğu dönemin ödemeleri yapılmadı; üretim bugünden devam eder.
             yesterday = self._clock() - timedelta(days=1)

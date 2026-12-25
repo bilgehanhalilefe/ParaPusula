@@ -26,6 +26,7 @@ from parapusula.models import (
 )
 from parapusula.services.schedule import occurrences
 from parapusula.storage.base import Repository
+from parapusula.utils import clock
 from parapusula.utils.dates import (
     add_months,
     iter_days,
@@ -234,7 +235,7 @@ def generate_demo_data(today: date | None = None, months: int = 6, seed: int = 4
     """
     if not MIN_MONTHS <= months <= MAX_MONTHS:
         raise ValidationError(f"Ay sayısı {MIN_MONTHS} ile {MAX_MONTHS} arasında olmalı.")
-    return _DemoBuilder(today or date.today(), months, seed).build()
+    return _DemoBuilder(today or clock.today(), months, seed).build()
 
 
 def install_demo_data(

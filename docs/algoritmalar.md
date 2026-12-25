@@ -360,3 +360,60 @@ hedef süresi   = ⌈kalan / (son 3 ayın katkı hızı + aylık kazanç)⌉ ay
 **Örnek:** Market üç ayda 1.000, 1.100 ve 9.000 ₺ → medyan 1.100 ₺. %10 kısma ile
 990 ₺, yuvarlanınca **1.000 ₺**. Ortalama alınsaydı tek olağandışı ay limiti
 3.700 ₺'ye çıkarırdı.
+
+## 16. Fiş çözümleme (`receipts/`)
+
+**Satır dizme.** Eğik fotoğrafta "TOPLAM" ile karşısındaki tutar aynı yükseklikte değildir.
+Yazının eğimi önce düzlemle (a + b·x + c·y), sonra yakındaki satırların sapmasıyla kestirilir;
+her parça bu eğim izlenerek solundaki parçaya bağlanır.
+
+**Tutar.** Her kanıt geçtiği sayıya puan verir, en çok puan alan sayı seçilir:
+
+| Kanıt | Puan |
+|---|---|
+| GENEL TOPLAM, ÖDENECEK TUTAR | 5 |
+| TOPLAM | 4 |
+| Kart çekimi; nakit − para üstü; ara toplam − indirim; ürünlerin toplamı | 2,5 |
+| POS satırındaki TUTAR | 2 |
+| Nakit (para üstü yazmıyorsa) | 1,5 |
+| ARA TOPLAM | 1 |
+
+Toplam puan **6 ve üstüyse** tutar "kesin"dir; bu, etiketli bir satır ile en az bir bağımsız
+kanıt demektir.
+
+**Örnek:** TOPLAM 118,40 (4) + KREDİ KARTI 118,40 (2,5) + ürünler 118,40 (2,5) = 9 → kesin.
+TOPLAM 113,40 (4) ama KREDİ KARTI 118,40 (2,5) → 113,40 seçilir, kesin sayılmaz, 118,40 da
+gösterilir.
+
+**Kaymış satırlar.** Çok buruşuk kâğıtta tutarlar bir satır kayabilir. Toplam bölümünde etiket
+ve tutar sayısı eşitse sırayla da eşlenir; iki okumadan kanıtı tutarlı olan seçilir.
+
+**Etiketler** benzerlikle tanınır (`T0PLAM` ≈ `TOPLAM`, oran ≥ 0,82). Sayıların içindeki
+harfler rakama çevrilir (`118,4O` → `118,40`).
+
+**Kategori** sırayla denenir: kullanıcının kuralı → bilinen marka → mağazanın türü
+("eczanesi") → ürünler (tutarı büyük ürünün oyu ağırdır).
+
+## 17. Harcama hızı: pusulanın ibresi (`services/pace.py`)
+
+```
+ay payı  = beklenen gelir − ayın bütün düzenli giderleri
+beklenen = ay payı × geçen gün / ayın gün sayısı
+sapma    = (değişken harcama − beklenen) / ay payı      (−1 ile 1 arasında)
+```
+
+Sapma ±0,04 içindeyse "Rotandasın"; üstündeyse ibre sağa, altındaysa sola yatar.
+
+**Örnek:** Ay payı 6.000 ₺, 30 günlük ayın 15. günü → beklenen 3.000 ₺. Harcanan 4.200 ₺ ise
+sapma (4.200 − 3.000) / 6.000 = 0,20: plandan hızlı.
+
+## 18. Fiş, ekstre ve elle girişin çakışması
+
+| Var olan kayıt | Yeni gelen | Aynı sayılması için |
+|---|---|---|
+| Fiş | Ekstre satırı | Tutar aynı, en çok 3 gün fark (kart harcaması ekstreye geç düşer) |
+| Elle | Ekstre satırı | Tutar aynı, en çok 1 gün fark |
+| Düzenli ödeme | Ekstre satırı | Tutar aynı, en çok 3 gün fark |
+| Ekstre | Fiş | Tutar aynı, en çok 3 gün fark; kullanıcı uyarılır, karar onundur |
+
+Eşleşme bire birdir: tek bir fiş, ekstredeki aynı tutarlı iki satırdan yalnızca birini karşılar.

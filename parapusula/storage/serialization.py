@@ -27,7 +27,8 @@ def parse_app_data(text: str) -> AppData:
     """JSON metnini okuyup göç zincirinden geçirir, modele çevirir ve doğrular.
 
     Raises:
-        StorageError: JSON sözdizimi bozuksa ya da şema sürümü uyumsuzsa.
+        StorageError: JSON sözdizimi bozuksa, dosya ParaPusula'nın değilse ya da
+            şema sürümü uyumsuzsa.
         ValidationError: Veri doğrulamadan geçmezse.
     """
     try:
@@ -36,6 +37,9 @@ def parse_app_data(text: str) -> AppData:
         raise StorageError(
             f"JSON dosyası okunamadı (satır {exc.lineno}, sütun {exc.colno})."
         ) from exc
+    if not isinstance(raw, dict) or "schema_version" not in raw or "categories" not in raw:
+        # Eksik alanlar boş kabul edilseydi, yanlış seçilen bir JSON dosyası defteri silerdi.
+        raise StorageError("Bu dosya bir ParaPusula yedeği değil.")
     data = AppData.from_dict(migrate(raw))
     validate_app_data(data)
     return data

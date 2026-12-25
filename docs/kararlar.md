@@ -403,3 +403,95 @@ farklı tarihte (artık yıl ve yıl sonu dahil) denendi. Bulunan hataların tes
   etkileşiminde oluşturulur.
 - **100 yıldan uzak bitiş tarihi gösterilmez.** Çok küçük katkılar takvim sınırını aşıp
   sayfayı çökertiyordu.
+
+## 29. Telefon sürümü: PWA
+
+- **Alternatifler:** Flutter ya da React Native (iki yeni dil/araç, App Store için ücretli
+  geliştirici hesabı ve inceleme), Streamlit'i telefonda açmak (kamera, bildirim, internetsiz
+  çalışma ve ana ekrana kurulum yok).
+- **Gerekçe:** PWA tek kodla iPhone ve Android'de çalışır, mağaza gerektirmez ve iOS 16.4'ten
+  beri bildirim alabilir. Arayüz çatısız yazıldı (yalnızca lit-html); derleme adımı olmadığı
+  için `public/` içindeki dosya tarayıcıda çalışan dosyanın kendisidir.
+
+## 30. Fiş telefonda okunur
+
+- **Alternatifler:** Yapay zekâ servisine göndermek (API anahtarı, ücret, fiş fotoğrafı üçüncü
+  tarafa gider), Tesseract (fiş gibi zor yazılarda hatası yüksek), sunucuda okumak (fotoğraf
+  yüklenir, ücretsiz sunucunun gücü yetmez).
+- **Karar:** PP-OCRv5'in Latin harfli küçük modeli, ONNX Runtime ile tarayıcının içinde.
+- **Nasıl seçildi:** Üç model 60 üretilmiş fişte karşılaştırıldı. Latin modeli Türkçe harflerde
+  en az hatayı yaptı (karakter hatası %2,6-8,2; diğerlerinde %4,3-16,3).
+- **Bedeli:** İlk kullanımda yaklaşık 17 MB iner. Sonra telefonda saklanır.
+- **Neden çözümleme Python'da:** Mağaza ve kategori kuralları zaten orada; aynı kuralı iki
+  dilde yazmak birinin eskimesine yol açar. Metin küçük olduğu için göndermek ucuzdur.
+
+## 31. Fiş hiçbir zaman onaysız kaydedilmez
+
+Okuma ne kadar iyi olursa olsun yanlış tutar, elle yazmaktan kötüdür. Tutar en az iki ayrı
+kanıtla (TOPLAM satırı, kart çekimi, ürünlerin toplamı, nakit − para üstü) doğrulanırsa
+"kesin" denir; yoksa kullanıcı uyarılır ve diğer adaylar gösterilir. Fişteki satırın
+görüntüsü her durumda tutarın altındadır.
+
+## 32. Kişinin defteri veritabanında tek belgedir
+
+- **Alternatif:** Her işlem ayrı satır.
+- **Gerekçe:** Bütün hesaplar defterin tamamını okur; satırlara bölmek hız kazandırmaz. Tek
+  belge her kaydı "ya hep ya hiç" yapar, masaüstü yedeğiyle aynı biçimdedir ve
+  `parapusula/` paketinde hiçbir değişiklik gerektirmedi.
+- **İki cihaz:** Belgenin sürüm numarası vardır. Kayıt sırasında numara değişmişse iş, yeni
+  belgeyle baştan yapılır. Üç iş parçacığının aynı anda yazdığı test bunu kanıtlar.
+- **Sınırı:** On binlerce işlemde belge büyür. O gün gelirse yalnızca `server/ledger.py` değişir.
+
+## 33. Oturum: çerez ve scrypt
+
+- **Alternatif:** JWT (iptal edilmesi zor), hazır giriş sağlayıcısı (kurulum ve bağımlılık).
+- **Karar:** Rastgele oturum değeri `HttpOnly` çerezde durur, veritabanında özeti saklanır.
+  Çıkış yapınca ya da parola değişince hemen geçersiz olur. Parola özeti için `scrypt`
+  Python'un içinde gelir; ek paket gerekmez.
+- **E-posta istenmiyor:** Bir ders projesinin kişisel veri toplaması gerekmez. Parolasını
+  unutan, hesap açarken verilen kurtarma kodunu kullanır.
+
+## 34. Bildirim iki kez gönderilmez
+
+Bildirim kuralları yan etkisizdir: yalnızca "şu an söylenmesi gerekenleri" listeler. Her
+birinin anahtarı vardır ve veritabanı aynı anahtarı ikinci kez kabul etmez. Denetim hangi
+sıklıkta çalışırsa çalışsın sonuç aynıdır.
+
+## 35. Sunucuda Türkiye saati
+
+Barındırma sunucuları UTC ile çalışır. Gece 01.00'de girilen harcama sunucuya göre "yarın"
+olur ve reddedilirdi. "Bugün" `parapusula/utils/clock.py` içinden alınır; sunucu açılırken
+Türkiye saatini seçer.
+
+## 36. Telefon sürümünü hazırlarken masaüstünde bulunan hata
+
+`{}` gibi boş bir JSON dosyası "yedek" sayılıp bütün defteri silebiliyordu. Artık içinde
+`schema_version` ve `categories` olmayan dosya geri yüklenmez.
+
+## 37. Okuma iPhone'un belleğine sığmalı
+
+- **Sorun:** İlk hâlinde okuma, Safari'nin motorunda 1,6 GB ek bellek istiyordu. iPhone bu
+  noktada sayfayı yeniden başlatabilir.
+- **Neden:** Okunan her satırda fotoğraf baştan çiziliyordu; 36 satırlık fişte yaklaşık 660
+  tam boy çizim. Yazı tanıma motoru da 4 GB'a kadar büyüyebilen bir bellek istiyordu.
+- **Karar:** Fotoğraf bir kez çizilir, satır işaretleri üstünde ayrı bir SVG katmanıdır.
+  Motorun üst sınırı 1 GB'a indirildi, okuyucu kamera açılırken bellekten çıkarılır.
+- **Sonuç:** Ek bellek yaklaşık 0,5 GB. Okuma yine de yarıda kalırsa uygulama bunu fark eder ve
+  sonraki fişi daha küçük boyda okur.
+- **Motor seçimi:** ONNX Runtime'ın "asyncify" içermeyen sade sürümü kullanılır. Diğer
+  sürümler iOS 26'da belleği şişirebiliyor (onnxruntime 26827, WebKit 304810).
+
+## 38. Karekodu okutan önce kurulum ekranını görür
+
+- **Karar:** Telefonun tarayıcısından gelen kişiye hesap açmadan önce kurulum gösterilir. Hesap
+  simgeden açılan uygulamada açılır; iPhone'da ikisinin oturumu ayrıdır, iki kez giriş gerekmez.
+- **Sınır:** Android'de tek düğme yeter. Apple, sitenin kurulumu kendisinin başlatmasına izin
+  vermez; bu yüzden Safari'nin sürümüne göre kısa adımlar ve düğmeyi gösteren bir ok vardır.
+
+## 39. Dördüncü denetimde düzeltilenler
+
+- Düzenli ödemenin başlangıç yılı yanlış yazılırsa (0206 gibi) defter 95 bin kayıtla doluyordu.
+  Başlangıç artık en fazla 5 yıl öncesi, işlem tarihi en erken 2000 yılı olabilir.
+- 0001 yılının analizi istenince sunucu hata veriyordu.
+- iPhone'a kurulu uygulamada yedek, CSV ve PDF artık paylaşım menüsüyle kaydedilir.
+- Bilgisayar kapalıyken "İnternet yok" yerine "Sunucuya ulaşılamıyor" yazar.

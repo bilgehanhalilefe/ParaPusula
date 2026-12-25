@@ -7,6 +7,8 @@ katmanı tanır; bağımlılık yönü hep yukarıdan aşağıyadır.
 
 ```mermaid
 flowchart TD
+    PUB["public/ — telefon arayüzü<br/>(HTML, CSS, JavaScript)"]
+    SRV["server/ — FastAPI<br/>(oturum, JSON, bildirim)"]
     UI["ui/ — Streamlit sayfaları<br/>(panel, işlemler, bütçeler, analiz…)"]
     SVC["parapusula/services/ — iş kuralları<br/>(TransactionService, BudgetService, ImportService…)"]
     INS["parapusula/insights/ — öneri motoru<br/>(InsightEngine, 15 kural)"]
@@ -14,6 +16,10 @@ flowchart TD
     MOD["parapusula/models.py, plans.py, app_data.py — veri modelleri"]
     UTL["parapusula/utils/ — money, dates, text"]
 
+    PUB -- "/api" --> SRV
+    SRV --> SVC
+    SRV --> INS
+    SRV --> STO
     UI --> SVC
     UI --> INS
     SVC --> STO
@@ -26,6 +32,8 @@ flowchart TD
 
 | Katman | Sorumluluk | Bilmediği şeyler |
 |---|---|---|
+| `public/` | Telefondaki ekranlar, fiş fotoğrafını metne çevirmek, internetsiz çalışma | Hesap formülleri, veritabanı |
+| `server/` | Kim olduğunu doğrulamak, kişinin defterini açmak, sonuçları JSON'a çevirmek, bildirim göndermek | Hesap formülleri |
 | `ui/` | Kullanıcıdan girdi almak, sonuçları göstermek, hataları Türkçe mesaja çevirmek | Dosya biçimi, hesap formülleri |
 | `services/` | İş kuralları: doğrulama, bütçe devralma, tahmin, içe aktarma, analiz | Streamlit, verinin nerede saklandığı |
 | `insights/` | Hazır özetlere bakıp öneri üretmek | Hesap yapmak (hesaplar bağlamda hazırdır) |
@@ -34,8 +42,9 @@ flowchart TD
 | `utils/` | Kuruş ↔ ₺ dönüşümü, Türkçe tarih ve metin işlemleri | Her şey |
 
 **Kural:** `parapusula/` paketi `streamlit` içe aktarmaz. Böylece çekirdek
-mantık arayüzden bağımsız test edilir ve ileride başka bir arayüz (komut
-satırı, web API, masaüstü) aynı servislerle çalışabilir.
+mantık arayüzden bağımsız test edilir. Telefon sürümü bunun kanıtıdır: ikinci bir
+arayüz eklenirken servislerin hesap kodu değişmedi, yalnızca `Repository` arayüzünün
+veritabanı hâli (`server/ledger.py`) yazıldı.
 
 ## Sınıf diyagramı
 
@@ -272,3 +281,30 @@ servisleri yeniden kurar; böylece önbellekler (ör. TÜFE) tazelenir.
 
 `get_services()` her çalıştırmada `repo.refresh()` çağırır: başka bir sekmede kayıt
 yapıldıysa veri yeniden yüklenir (bkz. `kararlar.md` 23).
+
+## Telefon sürümünde bir fişin yolculuğu
+
+```mermaid
+sequenceDiagram
+    actor K as Kullanıcı
+    participant T as Telefon arayüzü
+    participant W as Fiş okuyucu (Web Worker)
+    participant S as server/ (FastAPI)
+    participant P as parapusula/receipts
+    participant D as Veritabanı
+    K->>T: Fişi çeker
+    T->>W: Fotoğrafın noktaları
+    W->>W: Karekod, satır bulma, harf tanıma
+    W-->>T: Satırların metni ve yeri
+    T->>S: POST /api/receipts/read (yalnızca metin)
+    S->>P: read(boxes, codes)
+    P-->>S: tutar, tarih, mağaza, kategori
+    S-->>T: Onay ekranının içeriği
+    K->>T: Kaydet
+    T->>S: POST /api/transactions
+    S->>D: Defterin yeni sürümü
+    S-->>T: Kayıt ve varsa limit uyarısı
+    S-)K: Limit aşıldıysa bildirim
+```
+
+Fotoğraf `Telefon arayüzü` ile `Fiş okuyucu` arasında kalır; ikisi de telefondadır.

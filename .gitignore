@@ -25,3 +25,7 @@ Thumbs.db
 
 # Streamlit sırları (bulutta "Secrets" bölümüne yazılır, depoya girmez)
 .streamlit/secrets.toml
+
+# Yayınlama aracının yerel dosyaları
+.vercel/
+.env*

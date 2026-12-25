@@ -36,10 +36,21 @@ anlatır.
 | `defaults.py` | Varsayılan 18 kategori (renk ve simgeleriyle) ve önerilen anahtar kelime kuralları. |
 | `logging_setup.py` | `logs/app.log`, boyutla dönen (`RotatingFileHandler`) günlük. |
 
+### Fiş okuma: `parapusula/receipts/`
+
+| Dosya | Görevi |
+|---|---|
+| `layout.py` | Fotoğrafta dağınık duran metin parçalarını fişteki satırlara dizer |
+| `tokens.py` | Satırdaki tutar, tarih, saat ve etiketleri (TOPLAM, KDV…) tanır |
+| `shops.py` | Mağaza adını düzeltir, marka ve ürünlerden kategori bulur |
+| `invoice_code.py` | e-Arşiv faturanın karekodunu okur |
+| `reader.py` | Kanıtları puanlayıp tutarı seçer; `ReceiptService` dışarıya açılan sınıftır |
+
 ### Yardımcılar: `parapusula/utils/`
 
 | Dosya | Görevi |
 |---|---|
+| `clock.py` | "Bugün" ve "şimdi"; sunucuda Türkiye saatini kullanır |
 | `money.py` | `parse_amount` ("1.250,50" → 125050), `format_amount` (125050 → "1.250,50 ₺"), `format_percent`, `round_to_kurus` |
 | `dates.py` | Ay anahtarları ("2026-12"), ay aritmetiği, ay sonuna kaydırma, Türkçe ay ve gün adları, "16.12.2026" biçimi |
 | `text.py` | Türkçe büyük/küçük harf dönüşümü ve eşleştirme için normalizasyon |
@@ -100,7 +111,17 @@ anlatır.
 | `generator.py` | Ayşe'nin 6 ayı: düzenli işlemler, günlük hayat, senaryolar, hedefler |
 | `sample_cpi.py` | Yapay (örnek) TÜFE serisi |
 
-### Arayüz: `ui/` ve `app.py`
+### Telefon sürümü: `server/` ve `public/`
+
+Dosya dosya liste [telefon_surumu.md](telefon_surumu.md) içindedir. Okumaya şu sırayla başla:
+
+1. `server/routes/ledger.py`: bir harcama nasıl kaydediliyor, limit uyarısı nasıl çıkıyor?
+2. `server/ledger.py`: defter veritabanından nasıl açılıp tek seferde kaydediliyor?
+3. `public/js/main.js`: hangi adres hangi ekranı açıyor?
+4. `public/js/sheets/entry.js`: fiş çekmeden onaya kadar bütün akış.
+5. `public/js/ocr/pipeline.js`: fotoğraftan metne.
+
+### Masaüstü arayüzü: `ui/` ve `app.py`
 
 | Dosya | Görevi |
 |---|---|
@@ -255,6 +276,12 @@ tetiklenen, biri tetiklenmeyen iki durum.
 | `test_analysis.py`, `test_forecast.py`, `test_anomaly.py`, `test_inflation.py` | Formüller |
 | `test_importer.py` | Kodlama/ayırıcı algılama, Türkçe tutarlar, borç/alacak, mükerrerler, kural önceliği |
 | `test_insights.py`, `test_insights_rules_9_15.py`, `test_insight_engine.py` | Her kural için tetiklenen ve tetiklenmeyen durum (kurallar 1-8 ve 9-15); motorun sıralama ve tekrar eleme davranışı |
+| `test_receipts.py` | Fiş çözümleme: eğik ve buruşuk fiş, çelişen tutarlar, kategori, karekod, çift kayıt |
+| `test_notices.py`, `test_clock.py` | Bildirimlerin ne zaman ve hangi metinle çıktığı; Türkiye saati |
+| `test_server_accounts.py` | Parola, oturum, deneme sınırı, hesapların birbirinden ayrılığı, istek denetimi |
+| `test_server_ledger.py` | İşlem, plan, analiz, yedek, ekstre uç noktaları; iki cihazın aynı anda yazması |
+| `test_server_push.py` | Bildirimin şifrelenip gönderilmesi (sahte taşıyıcı mesajı çözer), sabah denetimi |
+| `test_public_files.py` | Arayüzün çağırdığı adreslerin varlığı, dış siteye istek olmaması, yayın ayarları |
 | `test_demo.py` | Aynı seed → aynı veri; yerleştirilen anomaliler yakalanıyor; en az 6 öneri; betik Windows'un tek baytlı konsol kodlamasında da çökmüyor |
 | `test_ui_smoke.py` | Her sayfa demo verisiyle ve boş veriyle hatasız açılıyor |
 | `test_ui_flows.py` | Düğme ve formlarla uçtan uca akışlar: bütçe kopyalama, hedef ve katkı ekleme, onaylı silme, onaylı demo yükleme, iki aşamalı sıfırlama, kategori ekleme, uyarı eşiği; herkese açık deneme modunda ziyaretçilerin verisinin birbirinden ayrı olması |

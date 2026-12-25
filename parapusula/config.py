@@ -51,6 +51,8 @@ def is_public_demo() -> bool:
 SCHEMA_VERSION: int = 1
 CURRENCY: str = "TRY"
 MAX_AMOUNT_KURUS: int = 1_000_000_000  # 10.000.000,00 ₺: tek işlem için makul üst sınır
+MIN_YEAR: int = 2000  # Daha eskisi yanlış yazılmış bir yıldır.
+MAX_RECURRING_PAST_YEARS: int = 5  # Düzenli ödeme en çok bu kadar geriden başlatılabilir
 MAX_DESCRIPTION_LENGTH: int = 200
 MAX_NAME_LENGTH: int = 60
 MAX_KEYWORD_LENGTH: int = 60

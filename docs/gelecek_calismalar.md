@@ -5,46 +5,34 @@ Katmanlı mimari sayesinde bunların çoğu mevcut kodu bozmadan eklenebilir.
 
 ## 1. Çoklu kullanıcı ve giriş sistemi
 
-**Neden yok:** Uygulama tek bir öğrencinin kendi bilgisayarında çalışmak
-üzere tasarlandı; kimlik doğrulama, parola saklama ve yetkilendirme kapsamı
-büyütürdü.
+**Telefon sürümünde yapıldı:** her kişinin parolalı hesabı ve ayrı defteri vardır
+(`server/accounts.py`). Masaüstü sürümü bilinçli olarak tek kişiliktir.
 
-**Bugün ne var:** Canlı sürümde (`PARAPUSULA_PUBLIC_DEMO=1`) her ziyaretçi
+**Masaüstünde bugün ne var:** Canlı sürümde (`PARAPUSULA_PUBLIC_DEMO=1`) her ziyaretçi
 kendi bellek içi demo kopyasıyla çalışır; ziyaretçiler birbirinin verisini
 görmez ama veri kalıcı değildir.
 
-**Nasıl eklenir:**
-- Her kullanıcı için ayrı bir veri dosyası (`data/<kullanici_id>/parapusula.json`)
-  ya da veritabanında `user_id` sütunu.
-- `JsonRepository` zaten dosya yolunu dışarıdan alıyor. `build_services`,
-  giriş yapan kullanıcıya göre doğru repository ile çağrılır.
-- Giriş için Streamlit'in OIDC desteği (`st.login`) ya da bir kimlik sağlayıcı;
-  parolalar asla düz metin saklanmaz (bcrypt/argon2).
+**Sıradaki adım:** Masaüstü sürümünün de aynı hesaba bağlanması. `build_repository()`
+yerel dosya yerine `server/ledger.py` içindeki depoyu açar; servisler değişmez.
 
 ## 2. Bulut senkronizasyonu ve veritabanı
 
-**Neden yok:** Yerel JSON, tek kullanıcı ve birkaç bin işlem için yeterli ve
-basit. Bulut, gizlilik ve sunucu maliyeti getirir.
+**Telefon sürümünde yapıldı:** SQLite ve PostgreSQL, FastAPI ve sürüm numarasıyla
+çakışma çözümü (`server/ledger.py`).
 
-**Nasıl eklenir:**
-- Önce `SqliteRepository` (yerel, tek dosya, eşzamanlı yazma güvenliği) yazılır.
-  `Repository` arayüzündeki `_load`, `_write`, `load_cpi`, `save_cpi`
-  metotlarını uygulamak yeterlidir; servisler değişmez.
-- Bulut için aynı arayüzle `PostgresRepository` ve bir API katmanı (FastAPI)
-  yazılır. Çakışmaları çözmek için her kayda `updated_at` zaten var; "son
-  yazan kazanır" ya da alan bazlı birleştirme uygulanabilir.
+**Sıradaki adım:**
 - On binlerce işlemde her kayıtta bütün dosyayı yazmak yerine yalnızca
   değişen satırlar yazılır (veritabanına geçişin asıl kazancı).
 
 ## 3. Mobil uygulama
 
-**Neden yok:** Streamlit masaüstü tarayıcı için uygun; mobilde çalışır ama
-yerel bir uygulama deneyimi sunmaz.
+**Yapıldı:** PWA olarak (`public/`, `server/`; bkz. `telefon_surumu.md`).
 
-**Nasıl eklenir:** Çekirdek paket (`parapusula/`) Streamlit'e bağımlı
-olmadığı için bir REST API'nin (FastAPI) arkasına konabilir. Mobil istemci
-(Flutter ya da React Native) bu API'yi kullanır. Hızlı işlem girişi (tek
-dokunuşla "kahve 85 ₺") mobilin asıl katkısı olur.
+**Sıradaki adımlar:**
+- Android'de galeriden "Paylaş" ile fişi doğrudan ParaPusula'ya göndermek
+  (`share_target`; iPhone henüz desteklemiyor).
+- Fişteki ürünleri ayrı kategorilere bölmek (market fişindeki şampuan → Kişisel Bakım).
+- Gerçek fişlerden oluşan bir ölçüm kümesi biriktirmek.
 
 ## 4. Gerçek banka API entegrasyonu
 
@@ -99,8 +87,7 @@ onay verir; otomatik güncelleme isteğe bağlı olur.
 
 | Fikir | Nasıl |
 |---|---|
-| Bildirimler | Düzenli ödemeden bir gün önce masaüstü bildirimi (ayrı bir zamanlayıcı süreç gerekir) |
-| Fiş fotoğrafı | OCR ile fişten tutar ve işyeri okuma; içe aktarma hattına yeni bir okuyucu |
+| Bildirim saati | Kullanıcının seçtiği saatte sabah bildirimi (ücretsiz planda günde tek zamanlanmış iş var) |
 | Paylaşılan harcamalar | Ev arkadaşlarıyla bölünen faturalar için "borç/alacak" takibi |
 | Daha zengin tahmin | Mevsimsellik (dönem başı kitap masrafı, yaz tatili) için geçen yılın aynı ayını da hesaba katmak |
 | Erişilebilirlik | Bütçe çubuklarında renge ek olarak desen (aşım şimdiden "X aşıldı" metniyle, öneri dereceleri simgeyle de belirtiliyor); grafikler için ekran okuyucu etiketleri |

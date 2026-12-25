@@ -56,6 +56,14 @@ class Categorizer:
                 return CategoryMatch(rule.category_id, rule.id)
         return CategoryMatch(other_category_id(kind), None)
 
+    def keywords(self, kind: TransactionKind) -> list[tuple[str, str]]:
+        """Türün kurallarını öncelik sırasıyla (normalize kelime, kategori) olarak verir."""
+        return [
+            (keyword, rule.category_id)
+            for keyword, rule, category_kind in self._rules
+            if category_kind is kind and keyword
+        ]
+
 
 class CategorizationRuleService:
     """Kategorilendirme kurallarını yöneten servis.

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from parapusula.enums import TransactionKind
+from parapusula.enums import Frequency, TransactionKind
 from parapusula.exceptions import DataImportError, NewerSchemaError, NotFoundError, ValidationError
 from parapusula.insights.rules.goals import GoalStatusRule
 from parapusula.models import Goal, GoalContribution, Transaction
@@ -156,3 +156,25 @@ def test_csv_export_neutralizes_formulas(memory_repo: MemoryRepository) -> None:
     text = services.transactions.export_csv([tx]).decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(text), delimiter=";"))
     assert rows[1][3] == '\'=HYPERLINK("x")'
+
+
+# --- yanlış yazılmış yıl -----------------------------------------------------
+def test_mistyped_year_does_not_flood_the_ledger(memory_repo: MemoryRepository) -> None:
+    services = build_services(memory_repo, clock=lambda: FIXED_TODAY)
+    rule = {
+        "name": "Harçlık",
+        "kind": TransactionKind.EXPENSE,
+        "amount": 100,
+        "category_id": "market",
+        "frequency": Frequency.WEEKLY,
+        "day": 1,
+    }
+    with pytest.raises(ValidationError, match="5 yıl"):
+        services.recurring.add(**rule, start_date=date(206, 1, 1))
+    assert memory_repo.get_data().recurring_rules == []
+    added = services.recurring.add(**rule, start_date=FIXED_TODAY)
+    with pytest.raises(ValidationError, match="5 yıl"):
+        services.recurring.update(added.id, start_date=date(1926, 1, 1))
+    entry = {"kind": TransactionKind.EXPENSE, "amount": 100, "category_id": "market"}
+    with pytest.raises(ValidationError, match="2000"):
+        services.transactions.add(**entry, day=date(206, 6, 1))

@@ -3,6 +3,7 @@
 import logging
 from datetime import date
 
+from parapusula.config import MIN_YEAR
 from parapusula.enums import PaymentMethod, TransactionKind, TransactionSource
 from parapusula.exceptions import NotFoundError, ValidationError
 from parapusula.models import Transaction
@@ -45,6 +46,12 @@ class TransactionService:
     # ------------------------------------------------------------------
     # Yazma
     # ------------------------------------------------------------------
+    @staticmethod
+    def _check_day(day: date) -> None:
+        """Yılı eksik ya da yanlış yazılmış tarihi (0206 gibi) reddeder."""
+        if day.year < MIN_YEAR:
+            raise ValidationError(f"Tarih {MIN_YEAR} yılından önce olamaz.")
+
     def add(
         self,
         *,
@@ -61,6 +68,7 @@ class TransactionService:
             ValidationError: Alanlar ya da kategori geçersizse (hiçbir şey kaydedilmez).
         """
         self._check_category(category_id, kind, allow_archived=False)
+        self._check_day(day)
         tx = Transaction(
             kind=kind,
             amount=amount,
@@ -111,6 +119,8 @@ class TransactionService:
         current = self.get(transaction_id)
         # Arşivlenmiş bir kategori ancak işlem zaten o kategorideyse korunabilir.
         self._check_category(category_id, kind, allow_archived=category_id == current.category_id)
+        if day != current.date:
+            self._check_day(day)
         updated = Transaction(
             id=current.id,
             kind=kind,

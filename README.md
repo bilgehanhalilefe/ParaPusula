@@ -1,8 +1,16 @@
 # ParaPusula
 
 Kısıtlı bütçeyle yaşayan üniversite öğrencileri için bütçe takip ve analiz
-uygulaması. Python ve Streamlit ile yazıldı; veriler bilgisayarda yerel bir
-JSON dosyasında tutulur, internete hiçbir şey gönderilmez.
+uygulaması. Aynı hesaplama kodunu kullanan iki sürümü vardır:
+
+| | Telefon sürümü | Masaüstü sürümü |
+|---|---|---|
+| Nasıl açılır | **`telefon.bat`** ya da internetteki adresi | **`baslat.bat`** |
+| Arayüz | PWA: iPhone ve Android'de ana ekrana kurulur | Streamlit, tarayıcıda |
+| Öne çıkan | Fişi çekince tutarı kendisi yazar, bildirim gönderir, internetsiz açılır | Ayrıntılı analiz tabloları, kısma planı, TÜFE |
+| Veri nerede | Kişiye özel hesapta: SQLite ya da PostgreSQL | Bilgisayarda JSON dosyası, internete gitmez |
+
+İki sürüm arasında yedek dosyasıyla (JSON) veri taşınabilir.
 
 ParaPusula üç soruya cevap verir:
 
@@ -13,7 +21,23 @@ ParaPusula üç soruya cevap verir:
 3. **Nereden kısabilirim?** Kural tabanlı öneri motoru, verine bakarak somut
    ve Türkçe öneriler üretir.
 
-## Özellikler
+## Telefon sürümü
+
+- **Fiş okuma.** Fotoğraftaki yazıları telefonun içinde çalışan bir model okur; tutar,
+  tarih, mağaza ve kategori dolar, kullanıcı onaylar. Fotoğraf telefondan çıkmaz.
+- **Bildirim.** Limite yaklaşınca ve aşınca, düzenli ödemeden bir gün önce, ay sonunda
+  açık görününce. Uygulama kapalıyken de gelir.
+- **PWA.** Mağazaya gerek kalmadan iPhone'da ana ekrana eklenir, tam ekran açılır.
+- **İnternetsiz.** Son kayıtlar görünür, yeni harcama bağlantı gelince gönderilir.
+- **Çift kayıt önleme.** Fişle girilen alışveriş sonra banka ekstresinde de çıkarsa ikinci
+  kez yazılmaz.
+
+<img src="public/img/ekran-ozet.png" width="240" alt="Özet ekranı: bugünün payı ve pusula"> <img src="public/img/ekran-fis.png" width="240" alt="Fiş onay ekranı: okunan tutar, tarih ve mağaza">
+
+Ayrıntılar: [docs/telefon_surumu.md](docs/telefon_surumu.md). Kalıcı adres almak için:
+[docs/yayinlama.md](docs/yayinlama.md).
+
+## Özellikler (masaüstü sürümü)
 
 | Alan | Neler var |
 |---|---|
@@ -74,12 +98,13 @@ pip install -r requirements.txt
 
 ## Çalıştırma
 
-Windows'ta kurulumdan sonra klasördeki **`baslat.bat`** dosyasına çift tıklamak yeterli.
-Komut satırından:
+Windows'ta kurulumdan sonra çift tıklamak yeterli: telefon sürümü için **`telefon.bat`**,
+masaüstü sürümü için **`baslat.bat`**. Komut satırından:
 
 ```bash
-python scripts/generate_demo_data.py   # isteğe bağlı: 6 aylık demo verisi
-streamlit run app.py
+python -m server                       # telefon sürümü; karekod sayfasını açar
+python scripts/generate_demo_data.py   # isteğe bağlı: masaüstü için 6 aylık demo verisi
+streamlit run app.py                   # masaüstü sürümü
 ```
 
 Tarayıcı kendiliğinden açılır (açılmazsa `http://localhost:8501`). Hiç veri
@@ -123,7 +148,7 @@ Demoya bilinçli olarak yerleştirilmiş durumlar:
 ## Testler ve kod kalitesi
 
 ```bash
-pytest          # 350+ test; parapusula/ kapsamı en az %85 olmalı (şu an ~%99)
+pytest          # 530+ test; parapusula/ ve server/ kapsamı en az %85 olmalı (şu an ~%98)
 ruff check .    # lint
 ruff format .   # biçimlendirme
 ```
@@ -135,6 +160,12 @@ arayüz duman testleri bellek içi repository kullanır. Kapsam eşiği
 içinde demo verisiyle ve boş veriyle Streamlit `AppTest` aracılığıyla açılır;
 `tests/test_ui_flows.py` ise düğmelere basıp formları doldurarak onaylı silme,
 demo yükleme ve sıfırlama gibi akışları uçtan uca dener.
+
+Telefon sürümünün testleri `test_receipts.py` (fiş çözümleme), `test_notices.py`
+(bildirim kuralları), `test_server_*.py` (hesap, defter, bildirim gönderimi) ve
+`test_public_files.py` (arayüz dosyaları ve yayın ayarları) içindedir. Sunucu testleri
+geçici bir SQLite dosyasıyla çalışır; `PARAPUSULA_TEST_POSTGRES` değişkenine bir adres
+verilirse aynı testler PostgreSQL ile yapılır.
 
 ## Klasör yapısı
 
@@ -154,12 +185,17 @@ ParaPusula/
 │   ├── storage/                # Repository arayüzü, JSON ve bellek içi gerçekleştirmeler, göçler
 │   ├── services/               # İş kuralları: işlem, kategori, bütçe, analiz, tahmin, günlük pay, PDF raporu…
 │   ├── insights/               # Öneri motoru: bağlam, kayıt defteri, motor ve 15 kural
+│   ├── receipts/               # Fiş metninden tutar, tarih, mağaza ve kategori çıkarma
 │   └── demo/                   # Ayşe demo verisi üreteci ve örnek TÜFE
+├── server/                     # Telefon sürümünün sunucusu (FastAPI)
+├── public/                     # Telefon arayüzü (HTML, CSS, JavaScript) ve okuma modelleri
 ├── ui/                         # Streamlit arayüzü
 │   ├── pages/                  # panel, islemler, butceler, analiz, oneriler, kisma_plani,
 │   │                           # duzenli_islemler, hedefler, ice_aktar, ayarlar
 │   ├── components.py, charts.py, state.py, settings_*.py
-├── scripts/generate_demo_data.py
+├── scripts/                    # demo verisi üreteci, telefon önbellek listesi
+├── telefon.bat, baslat.bat     # çift tıklayarak açma
+├── vercel.json                 # yayın ayarları
 ├── sample_data/                # ornek_ekstre.csv, tufe_ornek.json (yapay)
 ├── tests/                      # pytest testleri
 ├── docs/                       # mimari, kararlar, algoritmalar, kod turu, sunum rehberi
@@ -171,6 +207,8 @@ ParaPusula/
 
 | Belge | İçerik |
 |---|---|
+| [docs/telefon_surumu.md](docs/telefon_surumu.md) | Telefon sürümü: fiş okuma, bildirim, güvenlik |
+| [docs/yayinlama.md](docs/yayinlama.md) | Telefonda deneme ve internete koyma adımları |
 | [docs/mimari.md](docs/mimari.md) | Katmanlar, Mermaid diyagramları, tasarım desenleri |
 | [docs/kararlar.md](docs/kararlar.md) | Mühendislik kararları, alternatifler ve gerekçeleri |
 | [docs/algoritmalar.md](docs/algoritmalar.md) | Bütün formüller ve sayısal örnekler |
@@ -185,15 +223,17 @@ ParaPusula/
 | `data/parapusula.json` | Bütün kategoriler, işlemler, bütçeler, düzenli işlemler, hedefler, kurallar |
 | `data/tufe.json` | Kullanıcının girdiği TÜFE değerleri (yoksa örnek veri kullanılır) |
 | `data/backups/` | Her kayıttan önce alınan zaman damgalı yedekler (son 10) |
+| `data/mobil.db` | `telefon.bat` ile çalışan telefon sürümünün hesapları ve kayıtları |
 | `logs/app.log` | Uygulama günlüğü |
 
 Veri klasörü `PARAPUSULA_DATA_DIR`, günlük klasörü `PARAPUSULA_LOG_DIR` ortam
 değişkeniyle değiştirilebilir. `PARAPUSULA_PUBLIC_DEMO=1` verilirse hiçbir şey
-diske yazılmaz (aşağıdaki "Canlıya alma" bölümüne bak).
+diske yazılmaz (aşağıdaki "Masaüstü sürümünü canlıya alma" bölümüne bak).
 
-## Canlıya alma (Streamlit Community Cloud)
+## Masaüstü sürümünü canlıya alma (Streamlit Community Cloud)
 
-Uygulama ücretsiz olarak `https://<ad>.streamlit.app` adresinde yayınlanabilir.
+Telefon sürümünün yayınlanması ayrı anlatılır: [docs/yayinlama.md](docs/yayinlama.md).
+Masaüstü sürümü ücretsiz olarak `https://<ad>.streamlit.app` adresinde yayınlanabilir.
 
 1. Projeyi GitHub'a yükle (`app.py` deponun kökünde olmalı).
 2. [share.streamlit.io](https://share.streamlit.io) adresine GitHub hesabınla gir →
@@ -226,3 +266,6 @@ tutarlar alt alta hizalanır. Yazı tipi `static/fonts/`, logo ve sekme simgesi
 `static/img/` klasöründen yerel olarak sunulur; uygulama açılırken başka bir
 sunucuya istek gitmez. Archivo, SIL Open Font License 1.1 ile dağıtılır; lisans
 metni `static/fonts/OFL-Archivo.txt` dosyasındadır.
+
+Telefon sürümünde kullanılan modellerin ve kütüphanelerin lisansları `public/models/`,
+`public/vendor/` ve `public/img/` klasörlerindedir.

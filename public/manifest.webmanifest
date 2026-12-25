@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "ParaPusula",
+  "short_name": "ParaPusula",
+  "description": "Öğrenciler için bütçe defteri. Fişini çek, tutarı kendisi yazsın; limitine yaklaşınca haber versin.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f3a93",
+  "theme_color": "#1f3a93",
+  "categories": ["finance", "education"],
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Harcama ekle", "url": "/#/ekle", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Defter", "url": "/#/islemler", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "/img/ekran-ozet.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Bugün ne kadar harcayabilirsin" },
+    { "src": "/img/ekran-fis.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Fişteki tutar kendiliğinden yazılır" }
+  ]
+}

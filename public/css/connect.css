@@ -1,0 +1,56 @@
+/* Bilgisayarda açılan karekod sayfası (server/connect.py). */
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 100% 125%;
+}
+
+body {
+  margin: 0;
+  background: #1f3a93;
+  color: #fff;
+  font: 1.0625rem/1.5 "Archivo", system-ui, sans-serif;
+}
+
+main {
+  display: grid;
+  justify-items: center;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+h1 {
+  text-wrap: balance;
+  margin: 2rem 0 1.5rem;
+  font-size: 2rem;
+  font-weight: 700;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.qr {
+  width: 20rem;
+  height: 20rem;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.address {
+  margin: 1.25rem 0 0;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0.75rem 0 0;
+  color: #c9d4f5;
+}
+
+.address,
+a {
+  color: #fff;
+}

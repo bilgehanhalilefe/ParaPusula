@@ -144,7 +144,7 @@ def build_preview(
 
 
 def match_existing(rows: list[PreviewRow], transactions: list[Transaction]) -> list[PreviewRow]:
-    """Uygulamada elle ya da düzenli ödemeyle zaten kayıtlı satırları işaretler.
+    """Uygulamada elle, fişle ya da düzenli ödemeyle zaten kayıtlı satırları işaretler.
 
     Eşleşme bire birdir: elle girilmiş tek bir otobüs bileti, ekstredeki aynı
     tutarlı iki biletten yalnızca birini karşılar. En yakın tarihli çift önce eşleşir.
@@ -152,6 +152,8 @@ def match_existing(rows: list[PreviewRow], transactions: list[Transaction]) -> l
     tolerance = {
         TransactionSource.RECURRING: IMPORT_MATCH_DAYS,
         TransactionSource.MANUAL: MANUAL_MATCH_DAYS,
+        # Kart harcaması ekstreye birkaç gün sonra düşebilir.
+        TransactionSource.RECEIPT: IMPORT_MATCH_DAYS,
     }
     pairs = sorted(
         (

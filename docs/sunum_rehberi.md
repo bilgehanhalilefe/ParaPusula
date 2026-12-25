@@ -1,5 +1,74 @@
 # Sunum rehberi
 
+İlk bölüm telefon sürümünün sunumu içindir. Masaüstü sürümünün slayt taslağı, demo
+senaryosu ve soruları ondan sonra gelir.
+
+## Telefon sürümü: ikinci sunum
+
+### Hazırlık
+
+- [ ] Uygulama iPhone'da ana ekranda kurulu, bildirimleri açık ([yayinlama.md](yayinlama.md)).
+- [ ] Bir kez fiş çekilmiş; okuyucu dosyaları telefona inmiş (salonda beklenmez).
+- [ ] Yanında üç gerçek fiş: biri düzgün, biri buruşuk, biri uzun.
+- [ ] Demo hesabında Yemek & Kafe limiti, sıradaki harcamayla aşılacak kadar düşük.
+- [ ] iPhone ekranını yansıtma denenmiş (AirPlay ya da kabloyla QuickTime).
+- [ ] Kendi 15 fişinle ölçtüğün başarı sayısı yazılı.
+
+### Hocanın dört notu ve karşılığı
+
+| Not | Yapılan | Gösterilecek yer |
+|---|---|---|
+| Mobil olsun | Telefon için baştan tasarlanan arayüz | Özet ekranı, pusula |
+| Fişi kendisi algılasın | Telefonun içinde çalışan yazı tanıma, onay ekranı | Ekle → Fişi çek |
+| Bildirim | Limit, yaklaşan ödeme, ay sonu açığı, haftalık özet | Kilitli ekranda limit uyarısı |
+| PWA, iPhone'a ekleme | Ana ekrana kurulum, internetsiz açılış | Simge, uçak modu |
+
+### Canlı demo (4 dakika)
+
+1. **Simgeden aç.** "Mağazadan indirmedim, Safari'den ana ekrana ekledim." Özet: bugün ne
+   kadar harcanabilir, ibre plana göre nerede.
+2. **Fişi çek.** Satırlar işaretlenirken: "Bu okuma şu an telefonun içinde yapılıyor, fotoğraf
+   hiçbir yere gitmiyor." Onay ekranında tutarın fotoğraftan kesilmiş hâlini göster, kaydet.
+3. **Bildirim.** Kaydettiğin harcama limiti aştıysa bildirim düşer. Telefonu kilitleyip
+   Bildirimler → Deneme bildirimi ile de gösterebilirsin.
+4. **Uçak modu.** Aç, uygulamayı kapatıp yeniden aç, harcama ekle: "gönderilmeyi bekliyor".
+   Uçak modunu kapat, kayıt kendiliğinden gitsin.
+
+### Hocanın sorabileceği sorular
+
+**Neden App Store uygulaması değil?**
+PWA tek kodla iPhone ve Android'de çalışıyor. App Store için ücretli geliştirici hesabı, Mac ve
+inceleme süreci gerekir. Bildirim, kamera ve internetsiz çalışma PWA'da da var.
+
+**Fişi nasıl okuyor, yapay zekâ mı?**
+Evet, ama hazır ve açık kaynak bir yazı tanıma modeli (PP-OCRv5). Modeli ben eğitmedim;
+telefonda çalıştırdım. Modelin verdiği harflerden tutarı, tarihi ve mağazayı bulan kurallar
+projenin kendi kodu: aynı sayıyı fişin birkaç yerinde arayıp doğruluyor.
+
+**Yanlış okursa?**
+Onaysız kaydetmiyor. Tutar iki ayrı yerde aynı çıkmazsa "emin değilim" diyor ve diğer adayları
+gösteriyor. Fişteki satırın görüntüsü de tutarın altında duruyor.
+
+**Fotoğraf nereye gidiyor?**
+Hiçbir yere. Sunucuya yalnızca okunan metin gidiyor, o da saklanmıyor.
+
+**Bildirim nasıl geliyor?**
+Telefon izin verince sunucuya bir adres ve şifreleme anahtarı veriyor. Sunucu metni o anahtarla
+şifreleyip Apple'a yolluyor, Apple telefona iletiyor. Apple içeriği okuyamıyor.
+
+**Eski kodu çöpe mi attın?**
+Hayır. Bütün hesaplar aynı Python paketinde. Masaüstü ve telefon sürümü aynı kodu kullanıyor;
+yalnızca verinin saklandığı sınıfın veritabanı hâlini yazdım.
+
+**Veriler güvende mi?**
+Parola saklanmıyor, özeti saklanıyor. Herkes yalnızca kendi defterini açabiliyor. Bağlantı https.
+Sınırı da var: kayıtlar artık internetteki bir veritabanında; masaüstü sürümündeki gibi yalnızca
+bilgisayarda değil.
+
+---
+
+# Masaüstü sürümü
+
 Toplam süre önerisi: **10-12 dakika slayt + 5-7 dakika canlı demo + sorular.**
 
 ## Sunumdan önce (hazırlık listesi)
@@ -96,8 +165,7 @@ getirebilecek miyim, nereden kısabilirim?"
 
 ### 11. Sonuç ve gelecek çalışmalar
 - Neler yapıldı: özet tablo.
-- Gelecekte: SQLite, çoklu kullanıcı, banka API'leri, mobil, ML ile
-  kategorilendirme (`gelecek_calismalar.md`).
+- Gelecekte: banka API'leri, ML ile kategorilendirme, ürün bazında bölme (`gelecek_calismalar.md`).
 - "Teşekkürler, sorular?"
 
 ---
@@ -109,9 +177,9 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
 **0:00 — Özet (1 dakika)**
 1. "Ayşe uygulamayı açtığında ilk bunu görüyor: bugün ne kadar harcayabilir."
    Büyük rakamı ve sağdaki "geçen gün / harcanan para" çubuklarını göster.
-2. Gelir, gider, kalan ve tasarruf oranı altındaki değişim etiketine dikkat çek: "Ay henüz bitmediği için geçen
-   ayın tamamıyla değil, **ilk N günüyle** karşılaştırıyoruz; yoksa her ay
-   başında sahte 'harcama azaldı' derdi."
+2. Gelir, gider, kalan ve tasarruf oranı altındaki değişim etiketine dikkat çek:
+   "Ay henüz bitmediği için geçen ayın tamamıyla değil, **ilk N günüyle**
+   karşılaştırıyoruz; yoksa her ay başında sahte 'harcama azaldı' derdi."
 3. Sağdaki **ay sonu tahminini** göster: "Bu hızla ay sonunu X ₺ artıyla/açıkla
    kapatacaksın." Altındaki açıklamayı oku (günlük hız, kalan gün).
 4. Bütçe çubuklarını göster (dik çizgi bugünü gösterir) ve sağdaki ilk 3 öneriyi oku.
@@ -181,8 +249,8 @@ Başlangıç durumu: demo verisi yüklü, uygulama **Özet** sayfasında açık.
 Tek kullanıcılı, yerel bir uygulama ve veri küçük. 24 aylık demo yaklaşık
 1.500 işlem ve 0,65 MB. JSON kurulum gerektirmiyor, okunabiliyor ve
 taşınabiliyor. Bütün veri zaten pandas ile bellekte analiz ediliyor. En
-önemlisi, servisler `Repository` arayüzüne bağlı: SQLite'a geçmek tek bir
-`SqliteRepository` sınıfı yazmak demek. Servis ve arayüz kodu değişmez.
+önemlisi, servisler `Repository` arayüzüne bağlı. Telefon sürümünde bunu kullandım:
+aynı servisler orada PostgreSQL ile çalışıyor (`server/ledger.py`), hesap kodu değişmedi.
 
 **2. Para için neden `float` kullanmadın?**
 `float` ikili tabanda çalışır ve 0,1'i tam temsil edemez: `0.1 + 0.2 =
@@ -302,7 +370,7 @@ karakter.
 **19. Performans nasıl? Çok veri olursa yavaşlar mı?**
 1.494 işlemlik 24 aylık veriyle ölçtüm: öneri motoru 0,25 saniye, en ağır
 sayfa (Analiz) 0,8 saniye. On binlerce işlemde JSON'un tamamını her kayıtta
-yazmak yavaşlar; o noktada SQLite'a geçmek gerekir ve mimari buna hazır.
+yazmak yavaşlar; telefon sürümü bu yüzden veritabanı kullanıyor.
 
 **20. Kodda hangi tasarım desenlerini kullandın ve neden?**
 Repository (depolamayı soyutlamak, testte bellek içi depo kullanmak),
@@ -331,8 +399,8 @@ yakalandıkları testle kanıtlandı.
 **24. Bu uygulamayı başkası kullanmak isterse verisi güvende mi?**
 Veri yalnızca kendi bilgisayarında, `data/` klasöründe. Hiçbir sunucuya
 gönderilmiyor; Streamlit'in kullanım istatistikleri de kapalı
-(`gatherUsageStats = false`). Dezavantajı, çoklu cihaz senkronizasyonu yok.
-Bu gelecek çalışma.
+(`gatherUsageStats = false`). Birden çok cihazda kullanmak isteyen telefon
+sürümünde hesap açar.
 
 **25. Canlı sürümde herkes aynı veriyi mi görüyor? Biri silerse ne olur?**
 Hayır. Canlıda `PARAPUSULA_PUBLIC_DEMO` bayrağı açık. Her ziyaretçi Ayşe'nin
@@ -340,4 +408,4 @@ demo verisiyle dolu, kendine ait bir bellek içi kopya alıyor; ekledikleri ya
 da sildikleri yalnızca kendi sekmelerinde kalıyor. Bunu kodda tek satırla
 yapabildim, çünkü servisler repository'yi dışarıdan alıyor: yerelde
 `JsonRepository`, canlıda `MemoryRepository` veriliyor. Gerçek çok kullanıcılı
-sürüm için giriş sistemi ve veritabanı gerekir; bu gelecek çalışmalarda.
+sürüm telefon sürümüdür: giriş sistemi ve veritabanı oradadır.

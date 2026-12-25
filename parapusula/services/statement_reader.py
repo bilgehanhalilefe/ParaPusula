@@ -7,6 +7,7 @@ tarih, açıklama ve işaretli tutara dönüştürülür (``parse_row``).
 
 import io
 import re
+import zipfile
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -22,6 +23,11 @@ from parapusula.utils.money import format_amount, parse_amount, round_to_kurus
 from parapusula.utils.text import normalize_for_match
 
 # "01.06.2026 14:30", "2026-06-01T14:30:05": saat kısmı kullanılmaz.
+# Bir hesap ekstresinin aşmayacağı sınırlar.
+MAX_UNPACKED_BYTES = 60_000_000
+MAX_ROWS = 20_000
+MAX_COLUMNS = 200
+
 _TIME_SUFFIX = re.compile(r"(?<=\d)[\sT-]+\d{1,2}[:.]\d{2}([:.]\d{2})?(\.\d+)?$")
 
 
@@ -110,7 +116,15 @@ def _cell_to_text(value: Any) -> str:
 
 def _read_xlsx(raw: bytes) -> list[list[str]]:
     try:
+        # Excel dosyası sıkıştırılmış bir pakettir; küçük görünüp açılınca belleği
+        # dolduracak kadar büyüyebilir. Açılmış boyutu önceden denetlenir.
+        with zipfile.ZipFile(io.BytesIO(raw)) as package:
+            unpacked = sum(entry.file_size for entry in package.infolist())
+        if unpacked > MAX_UNPACKED_BYTES:
+            raise DataImportError("Excel dosyası çok büyük.")
         workbook = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    except DataImportError:
+        raise
     except Exception as exc:  # openpyxl çok çeşitli hata türleri fırlatabilir
         raise DataImportError("Excel dosyası açılamadı.") from exc
     sheet = workbook.worksheets[0]
@@ -155,6 +169,8 @@ def read_statement(raw: bytes, filename: str) -> RawStatement:
     rows = rows[skipped:]
     if len(rows) < 2:
         raise DataImportError("Dosyada başlık satırından sonra veri yok.")
+    if len(rows) > MAX_ROWS or len(rows[0]) > MAX_COLUMNS:
+        raise DataImportError("Dosya bir hesap ekstresine göre çok büyük.")
     header = _unique_names(rows[0])
     width = len(header)
     body = [(row + [""] * width)[:width] for row in rows[1:]]

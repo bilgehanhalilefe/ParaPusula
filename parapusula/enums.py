@@ -45,11 +45,17 @@ class TransactionSource(StrEnum):
     MANUAL = "manual"
     RECURRING = "recurring"
     IMPORT = "import"
+    RECEIPT = "receipt"
 
     @property
     def label(self) -> str:
         """Arayüzde gösterilecek Türkçe ad."""
-        return {"manual": "Elle", "recurring": "Düzenli", "import": "İçe aktarma"}[self.value]
+        return {
+            "manual": "Elle",
+            "recurring": "Düzenli",
+            "import": "İçe aktarma",
+            "receipt": "Fiş",
+        }[self.value]
 
 
 class Frequency(StrEnum):
