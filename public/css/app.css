@@ -27,6 +27,7 @@
   --muted: #5b6478;
   --rule: #d9dfea;
   --rule-strong: #17203a;
+  --field-line: #7c869d;
   --margin-line: rgba(194, 38, 58, 0.42);
   --blue: #2447b8;
   --on-blue: #fff;
@@ -51,6 +52,7 @@
   --muted: #a4acc0;
   --rule: #2b3452;
   --rule-strong: #a4acc0;
+  --field-line: #6d7796;
   --margin-line: rgba(240, 120, 138, 0.4);
   --blue: #93a9f5;
   --on-blue: #10162a;
@@ -380,6 +382,18 @@ a {
   letter-spacing: -0.015em;
 }
 
+/* Pay aşılınca tutar, kalan parayla karışmasın diye uyarı renginde yazılır. */
+.today.is-over .today-figure,
+.today.is-over .today-text {
+  color: #ffb9c2;
+}
+
+.today.is-over .today-text {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .course {
   position: relative;
   z-index: 1;
@@ -423,6 +437,8 @@ h2 {
 .more {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: 2.75rem;
   min-height: 2.75rem;
   margin: -0.75rem 0;
   color: var(--blue);
@@ -827,7 +843,7 @@ h2 {
   width: 100%;
   min-height: 3rem;
   padding: 0.6rem 0.85rem;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--field-line);
   border-radius: 0.5rem;
   background: var(--well);
   font-size: 1.0625rem;
@@ -957,7 +973,7 @@ select.input {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0.25rem 0.3rem;
   border-radius: 0.4375rem;
   color: var(--muted);

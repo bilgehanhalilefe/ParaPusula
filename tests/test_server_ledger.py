@@ -405,3 +405,8 @@ def test_category_is_guessed_from_a_typed_description(phone):
     assert guess("kahve") == "yemek_kafe"
     assert guess("Migros") == "market"
     assert guess("asdfgh") is None
+
+
+def test_suggestion_is_offered_only_with_enough_history(phone, sample):
+    assert phone.get("/api/plan").json()["can_suggest"] is False
+    assert sample.get("/api/plan").json()["can_suggest"] is True

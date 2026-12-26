@@ -242,12 +242,15 @@ def plan(services: ServiceContainer) -> dict[str, Any]:
     month = month_key(today)
     budget = services.budgets.effective_budget(month)
     load = services.recurring.fixed_cost_load()
+    frame = services.frame()
     return {
         "month": month,
+        # Yeterli geçmiş yokken öneri düğmesi gösterilmez.
+        "can_suggest": bool(suggest_limits(frame, month, Decimal(0))),
         "limits": budget.limits,
         "inherited_from": budget.source_month if budget.is_inherited else None,
         "budgets": [_budget(status) for status in services.budgets.statuses(month)],
-        "spent": category_totals(services.frame(), month),
+        "spent": category_totals(frame, month),
         "warning_ratio": _number(services.budgets.warning_ratio),
         "recurring": [rule_view(rule, today) for rule in services.recurring.list_rules()],
         "fixed_cost": {

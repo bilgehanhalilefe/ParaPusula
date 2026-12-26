@@ -1,6 +1,6 @@
 // Bu dosyayı scripts/precache.py yazar; elle değiştirme.
 self.PRECACHE = {
-  "version": "342d94ef8c72",
+  "version": "8123d4e6ed7e",
   "files": [
     "/css/app.css",
     "/fonts/archivo.woff2",

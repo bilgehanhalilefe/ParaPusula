@@ -495,3 +495,11 @@ Türkiye saatini seçer.
 - 0001 yılının analizi istenince sunucu hata veriyordu.
 - iPhone'a kurulu uygulamada yedek, CSV ve PDF artık paylaşım menüsüyle kaydedilir.
 - Bilgisayar kapalıyken "İnternet yok" yerine "Sunucuya ulaşılamıyor" yazar.
+
+## 40. Ekran incelemesinde düzeltilenler
+
+- Günlük pay aşıldığında tutar, kalan para sanılabiliyordu. Artık uyarı renginde ve
+  "fazla harcadın" yazısıyla gösterilir.
+- Limit önerisi en az iki aylık kayıt ister. Kayıt yetersizken öneri düğmesi gösterilmez.
+- Yazı kutularına zeminden en az 3:1 ayrılan bir çerçeve eklendi (WCAG 1.4.11).
+- Sekmelerin dokunma yüksekliği 44 piksele çıkarıldı.

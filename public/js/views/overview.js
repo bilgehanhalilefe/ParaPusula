@@ -26,10 +26,10 @@ function headline(data) {
     </p>`;
   }
   if (allowance.left_today < 0) {
-    return html`<p class="today">
-      Bugünkü payını
+    return html`<p class="today is-over">
+      Bugünkü payından
       ${figure(lira(-allowance.left_today))}
-      <span class="today-text">aştın</span>
+      <span class="today-text">${icon('warning')}fazla harcadın</span>
     </p>`;
   }
   return html`<p class="today">

@@ -24,12 +24,14 @@ function limitsTab(plan) {
           ${plan.inherited_from
             ? html`<p class="field-hint">Limitler ${monthName(plan.inherited_from)} ayından devam ediyor.</p>`
             : nothing}`
-      : empty('Henüz limit yok', 'Bir kategoriye aylık limit koyarsan yaklaşınca ve aşınca haber veririm.')}
-    <div class="actions">
-      <button class="button ${plan.budgets.length ? 'is-quiet' : ''} is-wide" type="button" @click=${openSuggestion}>
-        ${icon('bulb')}Geçmişime göre öner
-      </button>
-    </div>
+      : empty('Henüz limit yok', 'Aşağıdan bir kategoriye dokun, aylık limitini yaz. Yaklaşınca ve aşınca haber veririm.')}
+    ${plan.can_suggest === false
+      ? nothing
+      : html`<div class="actions">
+          <button class="button ${plan.budgets.length ? 'is-quiet' : ''} is-wide" type="button" @click=${openSuggestion}>
+            ${icon('bulb')}Geçmişime göre öner
+          </button>
+        </div>`}
   </section>
   ${rest.length
     ? html`<section class="section">
