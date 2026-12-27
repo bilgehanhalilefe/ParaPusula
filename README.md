@@ -57,18 +57,6 @@ Ayrıntılar: [docs/telefon_surumu.md](docs/telefon_surumu.md). Kalıcı adres a
 > Para zaten hesabındadır; katkı onun "etiketidir". Böylece giderler
 > şişmez ve tasarruf oranı çarpıtılmaz.
 
-## Ekran görüntüleri
-
-Sunumdan önce demo verisiyle aşağıdaki ekran görüntülerini alıp
-`docs/img/` klasörüne koyabilirsin:
-
-| Dosya | Sayfa | Gösterilecek bölüm |
-|---|---|---|
-| `docs/img/panel.png` | Özet | Bugünün payı, ay sonu tahmini, bütçe çubukları |
-| `docs/img/analiz.png` | Analiz → Kategoriler | Kategori dağılımı ve kategori × ay tablosu |
-| `docs/img/oneriler.png` | Öneriler | Önem derecesine göre gruplanmış öneriler |
-| `docs/img/ice_aktar.png` | Ekstre yükle | `sample_data/ornek_ekstre.csv` önizlemesi |
-
 ## Kurulum
 
 Gereksinim: **Python 3.11 veya üstü** (3.12 ile geliştirildi; temiz kurulum 3.11 ve
